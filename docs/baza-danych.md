@@ -69,7 +69,14 @@ flowchart TD
   - z historii znika `przyjety_wpis`;
   - data ważności wraca do poprzedniej, jeśli przyjęcie ją ustawiło i nikt jej potem nie zmienił;
   - pozycje dodane po przyjęciu nie są ruszane.
+- Usunięcie przyjętego zamówienia też cofa przyjęcie; okno w UI wymienia ilości, o które zmniejszy się stan.
 - Zamówienia przyjęte w starszych wersjach (status `Przyjęte` bez `data_przyjecia`) migracja oznacza jako przyjęte (`data_przyjecia = data_zamowienia`, `przyjeta_ilosc = ilosc`). Ich cofnięcie zdejmuje ilość i wpis historii, ale daty nie zmienia.
+
+## Leki o tej samej nazwie
+
+- Każdy wiersz `Leki` i `Leki_spis_min` ma własne `id`, ale obie listy łączy **tylko nazwa** (`nazwa_leku`).
+- Usuwanie nie jest synchronizowane triggerami. Użytkownik wybiera w oknie: tylko ta pozycja albo wszystkie o tej nazwie z obu list.
+- Zmiana nazwy, opakowania, przechowywania lub kategorii nadal przechodzi na wszystkie pozycje o tej samej nazwie. **Do potwierdzenia z użytkownikami**, czy tak ma być przy kilku partiach jednego leku.
 
 ## Migracja (`migrate()`)
 

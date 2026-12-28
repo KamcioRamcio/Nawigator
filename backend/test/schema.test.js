@@ -106,7 +106,7 @@ test('refreshStatuses computes expiry (status_leku/termin) and stock status', as
     });
 });
 
-test('Leki and Leki_spis_min stay in sync (insert, update, delete both ways)', async () => {
+test('Leki and Leki_spis_min stay in sync (insert, update both ways); a plain delete is not synced', async () => {
     await db.exec('DELETE FROM Leki; DELETE FROM Leki_spis_min;');
     await db.run(`INSERT INTO Leki (nazwa_leku, opakowanie) VALUES ('Sync', 'amp.')`);
     assert.equal((await db.get(`SELECT pakowanie FROM Leki_spis_min WHERE nazwa_leku = 'Sync'`)).pakowanie, 'amp.');
@@ -118,7 +118,7 @@ test('Leki and Leki_spis_min stay in sync (insert, update, delete both ways)', a
     assert.ok(await db.get(`SELECT 1 FROM Leki WHERE nazwa_leku = 'FromMin'`));
 
     await db.run(`DELETE FROM Leki WHERE nazwa_leku = 'Sync2'`);
-    assert.equal(await db.get(`SELECT 1 FROM Leki_spis_min WHERE nazwa_leku = 'Sync2'`), undefined);
+    assert.ok(await db.get(`SELECT 1 FROM Leki_spis_min WHERE nazwa_leku = 'Sync2'`));
 });
 
 test('stock-only change of a medicine does not touch Leki_spis_min; synced fields still propagate', async () => {

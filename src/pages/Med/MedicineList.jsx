@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import apiUrl from "../../constants/api.js";
 import ConstantsMedicine from "../../constants/constantsMedicine.js";
 import AddItemModal from "../../components/AddItemModal.jsx";
+import DeleteMedicineDialog from "../../components/DeleteMedicineDialog.jsx";
 import SiteChange from "../../components/SiteChange.jsx";
 import { showEditButtonNoMain, showAddButton, showDeleteButton } from "../../constants/permisions.js";
 import toastService from '../../utils/toast.js';
@@ -18,6 +19,7 @@ function MedicineList() {
     // State management for medicine data and UI interactions
     const [medicines, setMedicines] = useState([]);
     const [currentDate, setCurrentDate] = useState(new Date());
+    const [medicineToDelete, setMedicineToDelete] = useState(null);
     const [headerRef, headerHeight] = useHeight();
     const [searchRef, searchHeight] = useHeight();
     const [globalEditMode, setGlobalEditMode] = useState(false);
@@ -323,26 +325,6 @@ function MedicineList() {
      * Displays toast notifications based on the outcome of the delete operation.
      * @param {string} medicineId - The ID of the medicine to be deleted.
      */
-    const handleDeleteMedicine = async (medicineId) => {
-        if (!showDeleteButton(userPosition)) return;
-        if (!confirm("Czy na pewno chcesz usunąć tę pozycję? Ta operacja jest nieodwracalna.")) {
-            return;
-        }
-        try {
-            const response = await fetch(apiUrl + "leki/delete/" + medicineId, {
-                method: "DELETE",
-            });
-            if (!response.ok) {
-                throw new Error(await apiError(response));
-            }
-            toastService.info('Lek został usunięty');
-        } catch (error) {
-            console.error("Error deleting medicine:", error);
-            toastService.error(`Błąd podczas usuwania leku: ${error.message}`);
-        }
-        fetchMedicines();
-    };
-
     return (
         <div className="bg-gray-100 min-h-screen pb-10">
             <div className="mx-auto bg-white shadow-lg rounded-lg">
@@ -764,7 +746,7 @@ function MedicineList() {
                                                                             {/* Delete button only visible when not in global edit mode */}
                                                                             {!globalEditMode && showDeleteButton(userPosition) && (
                                                                                 <button
-                                                                                    onClick={() => handleDeleteMedicine(medicine.lek_id)}
+                                                                                    onClick={() => setMedicineToDelete({id: medicine.lek_id, name: medicine.lek_nazwa})}
                                                                                     className="bg-red-100 text-red-700 text-xs py-1 px-2 rounded-sm hover:bg-red-200"
                                                                                 >
                                                                                     Usuń
@@ -787,6 +769,7 @@ function MedicineList() {
                     </table>
                 </div>
             </div>
+            <DeleteMedicineDialog target={medicineToDelete} list="leki" onClose={() => setMedicineToDelete(null)} onDeleted={fetchMedicines}/>
         </div>
     );
 }

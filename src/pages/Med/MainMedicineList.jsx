@@ -4,7 +4,7 @@ import AddItemModal from "../../components/AddItemModal.jsx";
 import SiteChange from "../../components/SiteChange.jsx";
 import ConstantsMedicine from "../../constants/constantsMedicine.js";
 import AddToOrderModal from '../../components/AddToOrderModal.jsx';
-import ConfirmDialog from "../../components/ConfirmDialog.jsx";
+import DeleteMedicineDialog from "../../components/DeleteMedicineDialog.jsx";
 import UtilizationButton from "../../components/UtilizationButton.jsx";
 import {
     showEditButton,
@@ -26,9 +26,7 @@ function MainMedicineList() {
     const [medicines, setMedicines] = useState([]);
     const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
     const [currentDate, setCurrentDate] = useState("");
-    const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
-    const [confirmAction, setConfirmAction] = useState(null);
-    const [confirmMessage, setConfirmMessage] = useState('');
+    const [medicineToDelete, setMedicineToDelete] = useState(null);
 
     const [globalEditMode, setGlobalEditMode] = useState(false);
     const [editedValues, setEditedValues] = useState({});
@@ -516,29 +514,6 @@ function MainMedicineList() {
             console.error("Error adding medicine:", error);
             toastService.error(`Błąd podczas dodawania leku: ${error.message}`);
         }
-    };
-
-
-    const handleDeleteMedicine = (medicineId) => {
-        setConfirmMessage("Czy na pewno chcesz usunąć tę pozycję? Ta operacja jest nieodwracalna.");
-        setConfirmAction(() => () => performDeleteMedicine(medicineId));
-        setConfirmDialogOpen(true);
-    };
-
-    const performDeleteMedicine = async (medicineId) => {
-        try {
-            const response = await fetch(apiUrl + "leki/delete/" + medicineId, {
-                method: "DELETE",
-            });
-            if (!response.ok) {
-                throw new Error(await apiError(response));
-            }
-            toastService.info('Lek został usunięty');
-        } catch (error) {
-            console.error("Error deleting medicine:", error);
-            toastService.error(`Błąd podczas usuwania leku: ${error.message}`);
-        }
-        fetchMedicines();
     };
 
 
@@ -1212,7 +1187,7 @@ function MainMedicineList() {
 
                                                                                         {showDeleteButton(userPosition) && !globalEditMode && !singleEditMode[medicine.lek_id] && (
                                                                                             <button
-                                                                                                onClick={() => handleDeleteMedicine(medicine.lek_id)}
+                                                                                                onClick={() => setMedicineToDelete({id: medicine.lek_id, name: medicine.lek_nazwa})}
                                                                                                 className="bg-red-100 text-red-700 text-xs py-1 px-2 rounded-sm hover:bg-red-200 flex items-center justify-center"
                                                                                             >
                                                                                                 <span className="mr-1">🗑️</span>Usuń
@@ -1262,15 +1237,7 @@ function MainMedicineList() {
                 onAdded={fetchMedicines}
             />
             
-            <ConfirmDialog
-                isOpen={confirmDialogOpen}
-                message={confirmMessage}
-                onConfirm={() => {
-                    setConfirmDialogOpen(false);
-                    confirmAction && confirmAction();
-                }}
-                onCancel={() => setConfirmDialogOpen(false)}
-            />
+            <DeleteMedicineDialog target={medicineToDelete} list="leki" onClose={() => setMedicineToDelete(null)} onDeleted={fetchMedicines}/>
         </div>
     );
 }

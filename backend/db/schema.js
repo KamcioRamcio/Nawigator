@@ -365,22 +365,9 @@ async function createSyncTriggers() {
     WHERE nazwa_leku = OLD.nazwa_leku;
     END;
 
-    -- Fixed delete triggers
+    -- Deleting is not synced by triggers: the user chooses the scope (deleteFromLists in medicineQueries.js).
     DROP TRIGGER IF EXISTS delete_main_leki_from_min;
-    CREATE TRIGGER IF NOT EXISTS delete_main_leki_from_min
-    AFTER DELETE ON Leki_spis_min
-    BEGIN
-    DELETE FROM Leki
-    WHERE nazwa_leku = OLD.nazwa_leku;
-    END;
-
     DROP TRIGGER IF EXISTS delete_min_leki_from_main;
-    CREATE TRIGGER IF NOT EXISTS delete_min_leki_from_main
-    AFTER DELETE ON Leki
-    BEGIN
-    DELETE FROM Leki_spis_min
-    WHERE nazwa_leku = OLD.nazwa_leku;
-    END;
     `);
 }
 

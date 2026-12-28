@@ -39,9 +39,18 @@ test('add, edit and delete a medicine from the main list', async ({page}) => {
     // delete
     await rowActions(page, 'Aspiryna E2E');
     await row.getByRole('button', {name: /Usuń/}).click();
-    await page.getByRole('dialog').getByRole('button', {name: 'Potwierdź'}).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText('na liście minimum');
+    await dialog.getByRole('button', {name: 'Tylko tę pozycję'}).click();
     await expect(page.getByRole('row', {name: /Aspiryna E2E/})).toHaveCount(0);
     expect(allMedicines(await api(page, 'leki-kategorie')).some(m => m.lek_nazwa === 'Aspiryna E2E')).toBe(false);
+
+    // the minimum list still has it and now nothing else shares the name
+    await page.goto('/minimum-lekow');
+    await rowActions(page, 'Aspiryna E2E');
+    await row.getByRole('button', {name: /Usuń/}).click();
+    await page.getByRole('dialog').getByRole('button', {name: 'Usuń', exact: true}).click();
+    await expect(page.getByRole('row', {name: /Aspiryna E2E/})).toHaveCount(0);
 });
 
 test('main list PDF is generated and downloaded', async ({page}) => {

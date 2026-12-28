@@ -54,6 +54,22 @@ test('DELETE /leki/delete/:id removes it (and from min list); unknown id is 404'
     await api.delete(`/api/leki/delete/${id}`).expect(404);
 });
 
+test('delete scope: one row only, or every row with the same name on both lists', async () => {
+    const [a, b] = [await addMedicine(api, {lek_nazwa: 'Partia'}), await addMedicine(api, {lek_nazwa: 'Partia'})];
+    const count = async () => (await api.get(`/api/leki/${b}/wystapienia`).expect(200)).body;
+    assert.deepEqual(await count(), {leki: 2, minimum: 1});
+    await api.delete(`/api/leki/delete/${a}?zakres=pozycja`).expect(200);
+    assert.deepEqual(await count(), {leki: 1, minimum: 1});
+    const {id: min} = await db.get(`SELECT id FROM Leki_spis_min WHERE nazwa_leku = 'Partia'`);
+    await api.delete(`/api/leki-min/${min}?zakres=pozycja`).expect(200);
+    assert.deepEqual(await count(), {leki: 1, minimum: 0});
+    await api.delete(`/api/leki/delete/${b}?zakres=zle`).expect(400);
+
+    const c = await addMedicine(api, {lek_nazwa: 'Partia'});
+    await api.delete(`/api/leki/delete/${c}?zakres=wszedzie`).expect(200);
+    await api.get(`/api/leki/${b}/wystapienia`).expect(404);
+});
+
 test('deleting a medicine used in an order answers 409 instead of 500', async () => {
     const id = await addMedicine(api);
     const {body: order} = await api.post('/api/zamowienia').send({nazwa: 'Z'}).expect(201);

@@ -1,6 +1,7 @@
 import React, {useEffect, useState} from "react";
 import apiUrl from "../../constants/api.js";
 import AddItemModal from "../../components/AddItemModal.jsx";
+import DeleteMedicineDialog from "../../components/DeleteMedicineDialog.jsx";
 import SiteChange from "../../components/SiteChange.jsx";
 import ConstantsMedicine from "../../constants/constantsMedicine.js";
 import {showEditButtonNoMain, showAddButton, showDeleteButton} from "../../constants/permisions.js";
@@ -39,6 +40,7 @@ function MinMedicine() {
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState(null);
 
+    const [medicineToDelete, setMedicineToDelete] = useState(null);
     const [headerRef, headerHeight] = useHeight();
 
     const categoryHasMatches = (categoryItems) => {
@@ -470,29 +472,6 @@ function MinMedicine() {
         )
     }
 
-
-    const handleDelete = async (medicineId) => {
-        if (!showDeleteButton(userPosition)) return;
-        if (!confirm("Czy na pewno chcesz usunąć tę pozycję? Ta operacja jest nieodwracalna.")) {
-            return;
-        }
-
-        try {
-            const response = await fetch(apiUrl + "leki-min/" + medicineId, {
-                method: "DELETE",
-            });
-
-            if (!response.ok) {
-                throw new Error(await apiError(response));
-            }
-            toastService.info('Lek został usunięty z minimum leków');
-
-            await fetchMedicines();
-        } catch (error) {
-            console.error("Error deleting medicine:", error);
-            toastService.error(`Błąd podczas usuwania leku: ${error.message}`);
-        }
-    };
 
     const addItemModalContent = (
         <AddItemModal isOpen={medicineAdd} onClose={handleAddMedicineClose} title="Dodaj Lek do Listy Minimalnej">
@@ -969,7 +948,7 @@ function MinMedicine() {
                                                                         <td className="px-2 py-2 md:py-4 whitespace-nowrap text-right text-sm font-medium">
                                                                             {!globalEditMode && showDeleteButton(userPosition) && (
                                                                                 <button
-                                                                                    onClick={() => handleDelete(medicine.lek_min_id)}
+                                                                                    onClick={() => setMedicineToDelete({id: medicine.lek_min_id, name: medicine.lek_min_nazwa})}
                                                                                     className="bg-red-100 text-red-700 text-xs py-1 px-2 rounded-sm hover:bg-red-200 flex items-center justify-center"
                                                                                 >
                                                                                     <span className="mr-1">🗑️</span>Usuń
@@ -991,6 +970,7 @@ function MinMedicine() {
                     </table>
                 </div>
             </div>
+            <DeleteMedicineDialog target={medicineToDelete} list="min" onClose={() => setMedicineToDelete(null)} onDeleted={fetchMedicines}/>
         </div>
     );
 }
