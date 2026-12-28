@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import apiUrl from "../constants/api.js";
 import toastService from "../utils/toast.js";
+import ConfirmDialog from "./ConfirmDialog.jsx";
 import {UTILIZATION_CLOSED} from "../constants/statuses.js";
 
 const UtilizationModal = ({isOpen, onClose, item, itemType, onUtilizationComplete}) => {
@@ -13,6 +14,7 @@ const UtilizationModal = ({isOpen, onClose, item, itemType, onUtilizationComplet
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState('');
     const [success, setSuccess] = useState(false);
+    const [confirmTooMany, setConfirmTooMany] = useState(false);
 
     // State for utilization records
     const [utilizations, setUtilizations] = useState([]);
@@ -54,6 +56,7 @@ const UtilizationModal = ({isOpen, onClose, item, itemType, onUtilizationComplet
             });
             setError('');
             setSuccess(false);
+            setConfirmTooMany(false);
             setIsCreatingNewUtilization(false);
             setNewUtilizationName("");
             setNewUtilizationCreated(false);
@@ -63,6 +66,8 @@ const UtilizationModal = ({isOpen, onClose, item, itemType, onUtilizationComplet
     }, [isOpen, item, itemType]);
 
     if (!isOpen) return null;
+
+    const inStock = Number(itemType === 'medicine' ? item.stan_magazynowy_ilosc : item.sprzet_ilosc_aktualna) || 0;
 
     const fetchUtilizations = async () => {
         try {
@@ -167,10 +172,6 @@ const UtilizationModal = ({isOpen, onClose, item, itemType, onUtilizationComplet
         }
 
         const numAmount = parseFloat(formData.ilosc_nominalna);
-        const currentAmount = parseFloat(
-            itemType === 'medicine' ? item.lek_ilosc : item.sprzet_ilosc_aktualna
-        );
-
         if (isNaN(numAmount) || numAmount <= 0) {
             setError('Podaj prawidłową ilość nominalną (większą niż 0)');
             return false;
@@ -192,6 +193,14 @@ const UtilizationModal = ({isOpen, onClose, item, itemType, onUtilizationComplet
             return;
         }
 
+        if (parseFloat(formData.ilosc_nominalna) > inStock) {
+            setConfirmTooMany(true);
+            return;
+        }
+        await saveItem();
+    };
+
+    const saveItem = async () => {
         setIsSubmitting(true);
 
         try {
@@ -266,8 +275,9 @@ const UtilizationModal = ({isOpen, onClose, item, itemType, onUtilizationComplet
     };
 
     return (
+        <>
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-2 sm:p-4 backdrop-blur-xs overflow-y-auto">
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto transform transition-all duration-300 scale-100">
+            <div className="bg-white text-left text-gray-900 whitespace-normal rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto transform transition-all duration-300 scale-100">
                 {/* Header */}
                 <div className="bg-red-700 text-white p-4 sm:p-6 rounded-t-2xl sticky top-0 z-10">
                     <div className="flex items-center justify-between">
@@ -305,8 +315,8 @@ const UtilizationModal = ({isOpen, onClose, item, itemType, onUtilizationComplet
 
                         <div className="mt-3 sm:mt-4 grid grid-cols-2 gap-2 sm:gap-3 text-xs sm:text-sm">
                             <div>
-                                <span className="text-gray-700 font-medium">Ilość dostępna:</span>
-                                <p className="text-gray-900">{itemType === 'medicine' ? item.lek_ilosc : item.sprzet_ilosc_aktualna}</p>
+                                <span className="text-gray-700 font-medium">Na stanie:</span>
+                                <p className="text-gray-900">{inStock}</p>
                             </div>
                             {itemType === 'medicine' && item.lek_opakowanie && (
                                 <div>
@@ -575,6 +585,18 @@ const UtilizationModal = ({isOpen, onClose, item, itemType, onUtilizationComplet
                 </div>
             </div>
         </div>
+        <ConfirmDialog
+            isOpen={confirmTooMany}
+            message={`Wpisana ilość (${formData.ilosc_nominalna}) jest większa niż stan (${inStock}). Poprawić ją czy zapisać mimo to?`}
+            cancelLabel="Popraw ilość"
+            confirmLabel="Zapisz mimo to"
+            onCancel={() => setConfirmTooMany(false)}
+            onConfirm={() => {
+                setConfirmTooMany(false);
+                saveItem();
+            }}
+        />
+        </>
     );
 };
 

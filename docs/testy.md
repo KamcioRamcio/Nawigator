@@ -10,7 +10,7 @@
 | `medicine.test.js` | wszystkie endpointy leków i spisu minimum, walidacja, 404, 409 |
 | `equipment.test.js` | sprzęt i zgrany spis |
 | `orders.test.js` | zamówienia, sortowanie po dacie, `Przyjęte` tylko raz, pozycje |
-| `utilization.test.js` | utylizacje i ich pozycje |
+| `utilization.test.js` | utylizacje i ich pozycje, odejmowanie ze stanu i oddawanie |
 | `users.test.js` | logowanie (stare zasady), brak haseł w API, edycja bez kasowania hasła |
 | `backup.test.js` | eksport, **import starej bazy** (fixture), import prawdziwego dumpu jeśli jest lokalnie, odrzucanie złych plików, kopie i rotacja |
 | `utils.test.js` | formatowanie dat |
@@ -29,7 +29,7 @@ Playwright (tylko komputer deweloperski: `npx playwright install chromium`). Kon
 | `medicine.spec.js` | dodanie, edycja, usunięcie leku, PDF, podgląd statusów w przyszłej dacie |
 | `equipment.spec.js` | dodanie sprzętu, dodanie do spisu minimum leków |
 | `orders.spec.js` | zamówienie z wiersza leku → Przyjęte → stan rośnie raz; PDF |
-| `utilization.spec.js` | utylizacja leku, usunięcie pozycji i całej utylizacji |
+| `utilization.spec.js` | utylizacja leku, usunięcie pozycji i całej utylizacji, pytanie przy ilości większej niż stan, odjęcie ze stanu i oddanie |
 | `theme.spec.js` | tryb ciemny: przełączenie, wszystkie strony, zapamiętanie po odświeżeniu |
 | `admin.spec.js` | użytkownicy, eksport, import złego pliku, import starej bazy, import prawdziwego dumpu |
 

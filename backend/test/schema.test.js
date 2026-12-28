@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {setup, teardown, euDate} from './helpers.js';
 import {migrate, updateDateFormatToEuropean, refreshStatuses, updateStatusTrigger} from '../db/schema.js';
 import {expiryStatus} from '../db/utils.js';
+import {updateUtilizationStatus} from '../db/utilizationQueries.js';
 
 let db;
 before(async () => ({db} = await setup()));
@@ -185,4 +186,14 @@ test('migration fills missing name copies of utilization items', async () => {
     await db.run('INSERT INTO Utylizacje_Leki (id_utylizacji, id_leku, ilosc) VALUES (?, ?, 1)', [u, lek]);
     await migrate();
     assert.equal((await db.get('SELECT nazwa_leku AS n FROM Utylizacje_Leki WHERE id_utylizacji = ?', [u])).n, 'Kopia');
+});
+
+test('older utilizations get the stock column empty, so nothing is given back for them', async () => {
+    const {lastID: lek} = await db.run(`INSERT INTO Leki (nazwa_leku, ilosc_wstepna) VALUES ('Dawno zutylizowany', 5)`);
+    const {lastID: u} = await db.run(`INSERT INTO Utylizacje (nazwa, status) VALUES ('Stara', 'Zakończona')`);
+    await db.run('INSERT INTO Utylizacje_Leki (id_utylizacji, id_leku, ilosc) VALUES (?, ?, 2)', [u, lek]);
+    for (const table of ['Utylizacje_Leki', 'Utylizacje_Sprzet']) await db.exec(`ALTER TABLE ${table} DROP COLUMN odjeta_ilosc`);
+    await migrate();
+    await updateUtilizationStatus(u, 'Nowa');
+    assert.equal((await db.get('SELECT ilosc_wstepna AS n FROM Leki WHERE id = ?', [lek])).n, 5);
 });

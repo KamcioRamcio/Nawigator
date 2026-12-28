@@ -87,3 +87,69 @@ test('edit, remove items and delete whole utilization', async () => {
     assert.equal((await db.get('SELECT COUNT(*) AS c FROM Utylizacje_Sprzet WHERE id_utylizacji = ?', [id])).c, 0);
     await api.delete(`/api/utylizacja/${id}`).expect(404);
 });
+
+const stock = async (lek) => (await db.get('SELECT ilosc_wstepna AS n FROM Leki WHERE id = ?', [lek])).n;
+
+test('finishing takes items off the stock only when asked, and another status gives them back', async () => {
+    const id = await create();
+    const lek = await addMedicine(api, {lek_ilosc: 10});
+    await db.run('UPDATE Leki SET rozchod_ilosc = 4 WHERE id = ?', [lek]);
+    const sprzet = await addEquipment(api); // 2 in stock
+    await api.post('/api/utylizacja/lek').send({id_utylizacji: id, id_leku: lek, ilosc: 2.5, powod_utylizacji: 'x'}).expect(201);
+    await api.post('/api/utylizacja/sprzet').send({id_utylizacji: id, id_sprzetu: sprzet, ilosc: 1, powod_utylizacji: 'x'}).expect(201);
+    const equipment = async () => (await db.get('SELECT ilosc_aktualna AS n FROM Sprzet WHERE id = ?', [sprzet])).n;
+
+    const {body} = await api.get(`/api/utylizacja/${id}`).expect(200);
+    assert.deepEqual([body.leki[0].na_stanie, body.sprzet[0].na_stanie], [6, 2]);
+
+    await api.put(`/api/utylizacja/${id}/status`).send({status: 'Zakończona'}).expect(200);
+    assert.deepEqual([await stock(lek), await equipment()], [10, 2]);
+
+    await api.put(`/api/utylizacja/${id}/details`).send({nazwa: 'U', status: 'Zakończona', odejmijStan: true}).expect(200);
+    assert.deepEqual([await stock(lek), await equipment()], [7.5, 1]);
+    // saving again, or saving only the name, does not take it twice
+    await api.put(`/api/utylizacja/${id}/details`).send({nazwa: 'U2', status: 'Zakończona', odejmijStan: true}).expect(200);
+    await api.put(`/api/utylizacja/${id}/details`).send({nazwa: 'U3'}).expect(200);
+    assert.deepEqual([await stock(lek), await equipment()], [7.5, 1]);
+
+    await api.put(`/api/utylizacja/${id}/status`).send({status: 'Anulowana'}).expect(200);
+    assert.deepEqual([await stock(lek), await equipment()], [10, 2]);
+});
+
+test('more than in stock: stops at zero, sets the stock status, deleting gives back exactly what was taken', async () => {
+    const id = await create();
+    const lek = await addMedicine(api, {lek_ilosc: 3});
+    for (const ilosc of [2, 5]) {
+        await api.post('/api/utylizacja/lek').send({id_utylizacji: id, id_leku: lek, ilosc, powod_utylizacji: 'x'}).expect(201);
+    }
+    await api.put(`/api/utylizacja/${id}/status`).send({status: 'Zakończona', odejmijStan: true}).expect(200);
+    assert.equal(await stock(lek), 0);
+    assert.equal((await db.get('SELECT status FROM Leki WHERE id = ?', [lek])).status, 'Do zamówienia');
+
+    await api.delete(`/api/utylizacja/${id}`).expect(200);
+    assert.equal(await stock(lek), 3);
+    assert.notEqual((await db.get('SELECT status FROM Leki WHERE id = ?', [lek])).status, 'Do zamówienia');
+});
+
+test('editing or removing an item of a finished utilization corrects the stock', async () => {
+    const id = await create();
+    const lek = await addMedicine(api, {lek_ilosc: 10});
+    const {body: item} = await api.post('/api/utylizacja/lek').send({id_utylizacji: id, id_leku: lek, ilosc: 2, powod_utylizacji: 'x'}).expect(201);
+    await api.put(`/api/utylizacja/${id}/status`).send({status: 'Zakończona', odejmijStan: true}).expect(200);
+    await api.put(`/api/utylizacja/lek/${item.id}`).send({ilosc: 5}).expect(200);
+    assert.equal(await stock(lek), 5);
+    await api.delete(`/api/utylizacja/lek/${item.id}`).expect(200);
+    assert.equal(await stock(lek), 10);
+});
+
+test('items without a stock row (typed by hand or deleted since) do not break finishing or giving back', async () => {
+    const id = await create();
+    const lek = await addMedicine(api, {lek_ilosc: 4});
+    await api.post('/api/utylizacja/lek').send({id_utylizacji: id, nazwa_leku: 'Ręcznie', ilosc: 1, powod_utylizacji: 'x'}).expect(201);
+    await api.post('/api/utylizacja/lek').send({id_utylizacji: id, id_leku: lek, ilosc: 1, powod_utylizacji: 'x'}).expect(201);
+    await api.put(`/api/utylizacja/${id}/status`).send({status: 'Zakończona', odejmijStan: true}).expect(200);
+    await api.delete(`/api/leki/delete/${lek}`).expect(200);
+    await api.put(`/api/utylizacja/${id}/status`).send({status: 'Nowa'}).expect(200);
+    const {body} = await api.get(`/api/utylizacja/${id}`).expect(200);
+    assert.deepEqual(body.leki.map(l => [l.na_stanie, l.odjeta_ilosc]), [[null, null], [null, null]]);
+});

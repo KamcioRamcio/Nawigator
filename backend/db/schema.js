@@ -199,6 +199,7 @@ const TABLES_SQL = `
             data_waznosci    DATE,
             powod_utylizacji TEXT,
             uwagi            TEXT,
+            odjeta_ilosc     REAL, -- taken off the stock when the utilization was finished; NULL = nothing
             FOREIGN KEY (id_utylizacji) REFERENCES Utylizacje (id) ON DELETE CASCADE
         );
 
@@ -212,6 +213,7 @@ const TABLES_SQL = `
             data_waznosci    DATE,
             powod_utylizacji TEXT,
             uwagi            TEXT,
+            odjeta_ilosc     REAL, -- taken off the stock when the utilization was finished; NULL = nothing
             FOREIGN KEY (id_utylizacji) REFERENCES Utylizacje (id) ON DELETE CASCADE
         );
 `;
