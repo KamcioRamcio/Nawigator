@@ -14,7 +14,7 @@ const PAGES = [
     ['/dokumentacja', 'Dokumentacja'],
 ];
 
-for (const width of [1366, 375]) {
+for (const width of [1366, 1024, 768, 375]) {
     test(`every page renders without errors or sideways page scroll at ${width}px`, async ({page}) => {
         const errors = [];
         page.on('pageerror', e => errors.push(e.message));

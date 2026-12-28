@@ -279,7 +279,7 @@ function UtilizationList() {
                                             <tbody className="bg-white divide-y divide-gray-200">
                                                 {utilizations.filter(matchesSearch).map((utilization) => (
                                                     <tr key={utilization.id} className="hover:bg-gray-50 transition-colors">
-                                                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                                                        <td className="px-6 py-4 min-w-40 wrap-break-word text-sm font-medium text-gray-900">
                                                             {utilization.nazwa}
                                                         </td>
                                                         <td className="px-6 py-4 whitespace-nowrap">

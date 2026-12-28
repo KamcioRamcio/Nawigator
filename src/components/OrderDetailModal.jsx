@@ -265,10 +265,10 @@ function OrderDetailModal({ isOpen, onClose, orderId, onOrderUpdate }) {
 
     return (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-            <div className="bg-white rounded-lg p-6 max-w-4xl w-full max-h-[90vh] overflow-auto">
-                <div className="flex justify-between items-center mb-4">
+            <div className="bg-white rounded-lg p-4 md:p-6 max-w-4xl w-full max-h-[90vh] overflow-auto">
+                <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
                     <h2 className="text-2xl font-bold">Szczegóły zamówienia</h2>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                         <button
                             onClick={() => setShowSettings(!showSettings)}
                             className="bg-indigo-100 text-indigo-700 px-3 py-1.5 rounded-sm text-sm flex items-center gap-1"
@@ -280,7 +280,7 @@ function OrderDetailModal({ isOpen, onClose, orderId, onOrderUpdate }) {
 
                         {/* Action Buttons - Only show when showSettings is true */}
                         {showSettings && (
-                            <div className="flex gap-1 animate-fadeIn">
+                            <div className="flex flex-wrap gap-1 animate-fadeIn">
                                 {!editMode && !loading && (
                                     <>
                                         <button
@@ -358,7 +358,7 @@ function OrderDetailModal({ isOpen, onClose, orderId, onOrderUpdate }) {
                     </div>
                 ) : order ? (
                     <div>
-                        <div className="grid grid-cols-2 gap-4 mb-6">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
                             <div>
                                 <p className="font-semibold">Nazwa zamówienia:</p>
                                 {editMode ? (
@@ -479,7 +479,7 @@ function OrderDetailModal({ isOpen, onClose, orderId, onOrderUpdate }) {
                         {order.leki && order.leki.length > 0 && (
                             <div className="mb-6">
                                 <h3 className="text-xl font-semibold mb-2">Leki ({order.leki.length})</h3>
-                                <table className="w-full border-collapse">
+                                <div className="overflow-x-auto"><table className="w-full border-collapse">
                                     <thead>
                                     <tr className="bg-gray-100">
                                         <th className="border px-4 py-2 text-left">Nazwa</th>
@@ -534,7 +534,7 @@ function OrderDetailModal({ isOpen, onClose, orderId, onOrderUpdate }) {
                                         </tr>
                                     ))}
                                     </tbody>
-                                </table>
+                                </table></div>
                             </div>
                         )}
 
@@ -542,7 +542,7 @@ function OrderDetailModal({ isOpen, onClose, orderId, onOrderUpdate }) {
                         {order.sprzet && order.sprzet.length > 0 && (
                             <div>
                                 <h3 className="text-xl font-semibold mb-2">Sprzęt ({order.sprzet.length})</h3>
-                                <table className="w-full border-collapse">
+                                <div className="overflow-x-auto"><table className="w-full border-collapse">
                                     <thead>
                                     <tr className="bg-gray-100">
                                         <th className="border px-4 py-2 text-left">Nazwa</th>
@@ -593,7 +593,7 @@ function OrderDetailModal({ isOpen, onClose, orderId, onOrderUpdate }) {
                                         </tr>
                                     ))}
                                     </tbody>
-                                </table>
+                                </table></div>
                             </div>
                         )}
 

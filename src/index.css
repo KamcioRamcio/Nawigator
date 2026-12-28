@@ -20,10 +20,26 @@ thead {
     background-color: #fff;
 }
 
-/* Phones: tables scroll sideways in their own box and the tall page header is not sticky,
-   so a sticky table header (offset by that header) would only cover the rows. */
+/* Where a table does not fit, it scrolls sideways in its own box instead of widening the page.
+   A sticky table header does not work inside such a box, so it stays in place there. */
 @media (max-width: 767px) {
     thead {
+        position: static !important;
+    }
+}
+@media (max-width: 1023px) {
+    .table-scroll {
+        overflow-x: auto;
+    }
+    .table-scroll thead {
+        position: static !important;
+    }
+}
+@media (max-width: 1359px) {
+    .table-scroll-wide {
+        overflow-x: auto;
+    }
+    .table-scroll-wide thead {
         position: static !important;
     }
 }
