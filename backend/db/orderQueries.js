@@ -71,7 +71,9 @@ async function receiveOrder(db, orderId) {
             if (!current) continue;
             const expiry = formatDateToEuropean(item.data_waznosci);
             const hasExpiry = !isBlank(expiry);
-            const replaceExpiry = hasExpiry && (isBlank(current[t.qty]) || current[t.qty] === 0 || isBlank(current.data_waznosci));
+            // Medicines keep the used-up amount in rozchod_ilosc; equipment has no such column.
+            const inStock = (current[t.qty] || 0) - (current.rozchod_ilosc || 0);
+            const replaceExpiry = hasExpiry && (inStock <= 0 || isBlank(current.data_waznosci));
             const entry = hasExpiry ? `${item.ilosc}x${expiry}` : '';
             let history = current[t.history] || '';
             if (entry) history = isBlank(current[t.history]) ? entry : `${current[t.history]}; ${entry}`;
@@ -151,6 +153,7 @@ export async function updateOrderStatus(orderId, newStatus, {undoReceipt: undo =
 
         if (newStatus === 'Przyjęte' && !received) await receiveOrder(db, orderId);
     });
+    await updateStatusTrigger();
 
     return 'ok';
 }
@@ -165,6 +168,7 @@ export async function updateOrderDetails(id, {nazwa, data_zamowienia, uwagi}) {
          WHERE id = ?`,
         [nazwa ?? null, formatDateToEuropean(data_zamowienia) ?? null, uwagi ?? null, id]
     );
+    await updateStatusTrigger(); // item statuses contain the order name
     return result.changes;
 }
 
@@ -188,12 +192,16 @@ export async function addEquipmentToOrder({id_zamowienia, id_sprzetu, ilosc, uwa
 
 export async function removeMedicineFromOrder(orderItemId) {
     const db = await getDb();
-    return (await db.run('DELETE FROM Zamowienia_Leki WHERE id = ?', [orderItemId])).changes;
+    const {changes} = await db.run('DELETE FROM Zamowienia_Leki WHERE id = ?', [orderItemId]);
+    if (changes) await updateStatusTrigger();
+    return changes;
 }
 
 export async function removeEquipmentFromOrder(orderItemId) {
     const db = await getDb();
-    return (await db.run('DELETE FROM Zamowienia_Sprzet WHERE id = ?', [orderItemId])).changes;
+    const {changes} = await db.run('DELETE FROM Zamowienia_Sprzet WHERE id = ?', [orderItemId]);
+    if (changes) await updateStatusTrigger();
+    return changes;
 }
 
 /** Deletes the order with its items and recomputes item statuses. Returns number of deleted orders. */
