@@ -2,6 +2,7 @@ import {test, before, after} from 'node:test';
 import assert from 'node:assert/strict';
 import {setup, teardown, euDate} from './helpers.js';
 import {migrate, updateDateFormatToEuropean, refreshStatuses, updateStatusTrigger} from '../db/schema.js';
+import {expiryStatus} from '../db/utils.js';
 
 let db;
 before(async () => ({db} = await setup()));
@@ -52,6 +53,24 @@ test('date normalisation: ISO and D.M.YYYY become DD-MM-YYYY, unknown formats ar
     const dates = Object.fromEntries((await db.all('SELECT nazwa_leku, data_waznosci FROM Leki')).map(r => [r.nazwa_leku, r.data_waznosci]));
     assert.deepEqual(dates, {a: '16-04-2025', b: '05-03-2026', c: '16-04-2025', d: 'kiedyś', e: '', f: null});
     assert.equal((await db.get(`SELECT data_zamowienia AS d FROM Zamowienia WHERE nazwa = 'z'`)).d, '07-11-2026');
+});
+
+test('expiry status boundaries: expiry day, month ends, unusable dates', async () => {
+    const cases = [
+        ['30-01-2027', '2027-01-29', 'Ważność 1 miesiąc'],
+        ['30-01-2027', '2027-01-30', 'Przeterminowane'],
+        ['30-01-2027', '2027-01-31', 'Przeterminowane'],
+        ['28-02-2027', '2027-01-31', 'Ważność 1 miesiąc'],
+        ['01-03-2027', '2027-01-31', 'Ważność 3 miesiące'],
+        ['28-03-2027', '2027-02-28', 'Ważność 1 miesiąc'],
+        ['30-04-2027', '2027-01-31', 'Ważność 3 miesiące'],
+        ['01-05-2027', '2027-01-31', 'Ważny'],
+        ['', '2027-01-31', 'Ważny'],
+    ];
+    for (const [expiry, day, expected] of cases) {
+        const {s} = await db.get(`SELECT ${expiryStatus('@expiry', '@day')} AS s`, {'@expiry': expiry, '@day': day});
+        assert.equal(s, expected, `${expiry} on ${day}`);
+    }
 });
 
 test('refreshStatuses computes expiry (status_leku/termin) and stock status', async () => {

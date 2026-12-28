@@ -71,6 +71,17 @@ test('GET /leki/status-by-date/:date lists medicines whose status will change by
     await api.get('/api/leki/status-by-date/01-01-2025').expect(400);
 });
 
+test('status-by-date: already expired items and items expiring on the chosen day are listed as expired', async () => {
+    const expired = await addMedicine(api, {lek_data: isoDate(-40)});
+    const sameDay = await addMedicine(api, {lek_data: isoDate(30)});
+    const dayAfter = await addMedicine(api, {lek_data: isoDate(31)});
+    const {body} = await api.get(`/api/leki/status-by-date/${isoDate(30)}`).expect(200);
+    const status = (id) => body.find(m => m.id === id)?.projected_status;
+    assert.equal(status(expired), 'Przeterminowane');
+    assert.equal(status(sameDay), 'Przeterminowane');
+    assert.notEqual(status(dayAfter), 'Przeterminowane');
+});
+
 test('min list: add, update (incl. clearing fields), delete, 404s', async () => {
     const {lastID: cat} = await db.run(`INSERT INTO Kategorie (nazwa) VALUES ('Min')`);
     await api.post('/api/leki-min').send({nazwa_leku: 'MinLek'}).expect(400);

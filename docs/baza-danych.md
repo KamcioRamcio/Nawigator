@@ -58,7 +58,8 @@ flowchart TD
     E -->|nie| OK["W porządku"]
 ```
 
-- Ważność liczą triggery przy dodaniu/zmianie daty oraz **zadanie nocne o 00:05** (`refreshStatuses()`), bo zależy od dzisiejszej daty.
+- Ważność liczą triggery przy dodaniu/zmianie daty oraz **zadanie nocne o 00:05** (`refreshStatuses()`), bo zależy od dzisiejszej daty. Zadanie sprawdza co godzinę, czy zaczął się nowy dzień, więc nadrabia noc, w której laptop był uśpiony.
+- Porównywane są same daty w czasie lokalnym (`expiryStatus()` w `backend/db/utils.js`, wspólne dla triggerów i podglądu „Sprawdź statusy”). Pozycja jest przeterminowana **już w dniu ważności**. Progi 1 i 3 miesięcy nie wychodzą poza ostatni dzień miesiąca (31 stycznia + 1 miesiąc = 28 lutego).
 - `updateStatusTrigger()` (start, noc, usunięcie zamówienia) najpierw ustawia `Zamówione` pozycjom z aktywnych zamówień, ale trigger wiersza od razu przelicza je na wynik z diagramu – pozycja z zamówienia `Nowe`/`W trakcie` kończy jako `W zamówieniu: <nazwa>`.
 - Gdy pozycja jest w kilku otwartych zamówieniach, nazwa pochodzi z zamówienia, do którego dodano ją **najwcześniej** (`ORDER BY` id pozycji – dokładnie tak, jak działały wcześniejsze wersje).
 - Zmiana statusu zamówienia na **Przyjęte** dodaje zamówione ilości do stanu **tylko raz** (ponowne zapisanie tego samego statusu nic nie dodaje), dopisuje `ilość x data` do historii i ustawia datę ważności, jeśli pozycji nie było na stanie lub nie miała daty.

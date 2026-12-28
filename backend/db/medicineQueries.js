@@ -1,6 +1,6 @@
 // backend/db/medicineQueries.js
 import {getDb} from './index.js';
-import {formatDateToEuropean} from './utils.js';
+import {formatDateToEuropean, expiryStatus, isoDateOf} from './utils.js';
 
 // Medicine functions
 export async function addMedicine(medicineData) {
@@ -235,18 +235,13 @@ export async function fetchMedicinesByDate(date) {
             l.ilosc_minimalna,
             (l.ilosc_wstepna - l.rozchod_ilosc) AS stan_magazynowy_ilosc,
             l.status_leku as current_status,
-            CASE
-                WHEN datetime(substr(l.data_waznosci, 7, 4) || '-' || substr(l.data_waznosci, 4, 2) || '-' || substr(l.data_waznosci, 1, 2)) < datetime(?) THEN 'Przeterminowane'
-                WHEN datetime(substr(l.data_waznosci, 7, 4) || '-' || substr(l.data_waznosci, 4, 2) || '-' || substr(l.data_waznosci, 1, 2)) <= datetime(?, '+1 month') THEN 'Ważność 1 miesiąc'
-                WHEN datetime(substr(l.data_waznosci, 7, 4) || '-' || substr(l.data_waznosci, 4, 2) || '-' || substr(l.data_waznosci, 1, 2)) <= datetime(?, '+3 month') THEN 'Ważność 3 miesiące'
-                ELSE 'Ważny'
-                END AS projected_status
+            ${expiryStatus('l.data_waznosci', '@date')} AS projected_status
         FROM Leki l
         WHERE l.data_waznosci IS NOT NULL
-          AND projected_status != 'Ważny' AND projected_status != current_status
-        ORDER BY datetime(substr(l.data_waznosci, 7, 4) || '-' || substr(l.data_waznosci, 4, 2) || '-' || substr(l.data_waznosci, 1, 2)) ASC
+          AND (projected_status = 'Przeterminowane' OR (projected_status != 'Ważny' AND projected_status IS NOT current_status))
+        ORDER BY ${isoDateOf('l.data_waznosci')} ASC
     `;
-    return await db.all(sql, [date, date, date]);
+    return await db.all(sql, {'@date': date});
 }
 
 export async function deleteMedicine(id) {

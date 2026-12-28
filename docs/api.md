@@ -36,7 +36,7 @@ Daty: frontend wysyła `YYYY-MM-DD` (pole `<input type="date">`) lub `D.M.YYYY`;
 | Metoda | Ścieżka | Opis |
 |---|---|---|
 | GET | `/leki-kategorie` | drzewo `kategoria → podkategoria → podpodkategoria → [leki]` (`"null"` = brak) |
-| GET | `/leki/status-by-date/:date` | `:date` = `YYYY-MM-DD`; leki, których status ważności zmieni się do tej daty |
+| GET | `/leki/status-by-date/:date` | `:date` = `YYYY-MM-DD`; leki przeterminowane w tym dniu (także już przeterminowane) oraz te, których status ważności zmieni się do tej daty |
 | POST | `/leki-all` | `{ lek_nazwa*, lek_ilosc, lek_data, lek_ilosc_minimalna, lek_kategoria, ... }` → 201 `{ id }` |
 | PUT | `/leki/:id` | pełna aktualizacja (`lek_nazwa*`, `rozchod_ilosc`, `id_kategorii`, ...) |
 | DELETE | `/leki/delete/:id` | 409 jeśli lek jest w zamówieniu |

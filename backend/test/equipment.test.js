@@ -54,6 +54,16 @@ test('GET /sprzet/status-by-date/:date', async () => {
     await api.get('/api/sprzet/status-by-date/jutro').expect(400);
 });
 
+test('status-by-date lists expired equipment; clearing the date clears the expired status', async () => {
+    const id = await addEquipment(api, {eq_data: isoDate(0)});
+    const termin = async () => (await db.get('SELECT termin FROM Sprzet WHERE id = ?', id)).termin;
+    assert.equal(await termin(), 'Przeterminowane');
+    const {body} = await api.get(`/api/sprzet/status-by-date/${isoDate(1)}`).expect(200);
+    assert.equal(body.find(e => e.id === id).projected_termin, 'Przeterminowane');
+    await db.run("UPDATE Sprzet SET data_waznosci = '' WHERE id = ?", id);
+    assert.equal(await termin(), 'Ważny');
+});
+
 test('organized equipment: add, partial update (0 is a valid quantity), delete', async () => {
     await api.post('/api/sprzet-zgrany-all').send({ilosc: 1}).expect(400);
     await api.post('/api/sprzet-zgrany-all').send({nazwa_sprzetu: 'Kask', data_waznosci: '2030-01-01', ilosc: 3, na_statku: 1}).expect(201);
