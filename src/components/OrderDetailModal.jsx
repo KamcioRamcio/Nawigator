@@ -236,19 +236,25 @@ function OrderDetailModal({ isOpen, onClose, orderId, onOrderUpdate }) {
     };
 
     const deleteOrder = () => {
-        setConfirmMessage('Czy na pewno chcesz usunąć całe zamówienie? Tej operacji nie można cofnąć.');
+        const added = received
+            ? [...(order.leki || []).map(i => [i.nazwa_leku, i.przyjeta_ilosc]), ...(order.sprzet || []).map(i => [i.nazwa_sprzetu, i.przyjeta_ilosc])]
+                .filter(([, amount]) => amount != null).map(([name, amount]) => `${name}: −${amount}`).join(', ')
+            : '';
+        setConfirmMessage(received
+            ? `To zamówienie zostało przyjęte. Usunięcie cofnie stan, który dodało${added ? ` (${added})` : ''}. Usunąć zamówienie i cofnąć stan? Tej operacji nie można cofnąć.`
+            : 'Czy na pewno chcesz usunąć całe zamówienie? Tej operacji nie można cofnąć.');
         setConfirmAction(() => async () => {
             try {
                 setLoading(true);
-                const response = await fetch(`${apiUrl}zamowienia/${orderId}`, {
+                const response = await fetch(`${apiUrl}zamowienia/${orderId}${received ? '?cofnijPrzyjecie=true' : ''}`, {
                     method: 'DELETE',
                 });
 
                 if (!response.ok) {
-                    throw new Error('Failed to delete order');
+                    throw new Error(await apiError(response));
                 }
 
-                toastService.success('Zamówienie zostało usunięte');
+                toastService.success(received ? 'Zamówienie zostało usunięte, a stan cofnięty' : 'Zamówienie zostało usunięte');
                 onClose();
                 if (onOrderUpdate) onOrderUpdate();
             } catch (error) {

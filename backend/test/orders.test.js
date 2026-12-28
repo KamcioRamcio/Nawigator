@@ -212,3 +212,16 @@ test('item status follows order rename, status change back and item removal', as
     await api.delete(`/api/zamowienia/lek/${body.leki[0].id}`).expect(200);
     assert.equal(await status(), 'W porządku');
 });
+
+test('deleting a received order needs the undo and takes its stock back', async () => {
+    const id = await addMedicine(api, {lek_ilosc: 10});
+    const {body: order} = await api.post('/api/zamowienia').send({nazwa: 'Do usunięcia'}).expect(201);
+    await api.post('/api/zamowienia/lek').send({id_zamowienia: order.id, id_leku: id, ilosc: 5}).expect(201);
+    await api.put(`/api/zamowienia/${order.id}/status`).send({status: 'Przyjęte'}).expect(200);
+    const stock = async () => (await db.get('SELECT ilosc_wstepna FROM Leki WHERE id = ?', id)).ilosc_wstepna;
+    assert.equal(await stock(), 15);
+    assert.equal((await api.delete(`/api/zamowienia/${order.id}`).expect(409)).body.code, 'ORDER_RECEIVED');
+    assert.equal(await stock(), 15);
+    await api.delete(`/api/zamowienia/${order.id}?cofnijPrzyjecie=true`).expect(200);
+    assert.equal(await stock(), 10);
+});

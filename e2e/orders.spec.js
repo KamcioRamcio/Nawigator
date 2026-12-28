@@ -84,3 +84,22 @@ test('received order: rename + date save, status locked behind the undo card, un
     expect((await api(page, `zamowienia/${order.id}`)).status).toBe('Nowe');
     expect((await ibuprofen(page)).stan_magazynowy_status).toBe('W zamówieniu: Dostawa E2E zmieniona');
 });
+
+test('deleting a received order says what happens to the stock and takes it back', async ({page}) => {
+    await login(page);
+    const {lek_id, lek_ilosc} = await ibuprofen(page);
+    const {id} = await api(page, 'zamowienia', {method: 'POST', data: {nazwa: 'Usuwane E2E'}});
+    await api(page, 'zamowienia/lek', {method: 'POST', data: {id_zamowienia: id, id_leku: lek_id, ilosc: 4}});
+    await api(page, `zamowienia/${id}/status`, {method: 'PUT', data: {status: 'Przyjęte'}});
+    expect((await ibuprofen(page)).lek_ilosc).toBe(lek_ilosc + 4);
+    await page.goto('/zamowienia');
+    await page.getByRole('row', {name: /Usuwane E2E/}).getByRole('button', {name: 'Zobacz szczegóły'}).click();
+    await page.getByRole('button', {name: /Opcje/}).click();
+    await page.getByRole('button', {name: 'Usuń'}).first().click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText('Usunięcie cofnie stan');
+    await expect(dialog).toContainText('−4');
+    await dialog.getByRole('button', {name: 'Potwierdź'}).click();
+    await expect(page.getByRole('row', {name: /Usuwane E2E/})).toHaveCount(0);
+    expect((await ibuprofen(page)).lek_ilosc).toBe(lek_ilosc);
+});

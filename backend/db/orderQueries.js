@@ -204,16 +204,26 @@ export async function removeEquipmentFromOrder(orderItemId) {
     return changes;
 }
 
-/** Deletes the order with its items and recomputes item statuses. Returns number of deleted orders. */
-export async function deleteOrder(orderId) {
+/**
+ * Deletes the order with its items and recomputes item statuses.
+ * A received order is deleted only with undoReceipt=true, which first takes its quantities back off the stock.
+ * Returns 'not_found' | 'received' (blocked) | 'ok'.
+ */
+export async function deleteOrder(orderId, {undoReceipt: undo = false} = {}) {
     const db = await getDb();
-    const deleted = await inTransaction(db, async () => {
+    const order = await db.get('SELECT data_przyjecia FROM Zamowienia WHERE id = ?', [orderId]);
+    if (!order) return 'not_found';
+    const received = order.data_przyjecia != null;
+    if (received && !undo) return 'received';
+
+    await inTransaction(db, async () => {
+        if (received) await undoReceipt(db, orderId);
         await db.run('DELETE FROM Zamowienia_Leki WHERE id_zamowienia = ?', [orderId]);
         await db.run('DELETE FROM Zamowienia_Sprzet WHERE id_zamowienia = ?', [orderId]);
-        return (await db.run('DELETE FROM Zamowienia WHERE id = ?', [orderId])).changes;
+        await db.run('DELETE FROM Zamowienia WHERE id = ?', [orderId]);
     });
-    if (deleted) await updateStatusTrigger();
-    return deleted;
+    await updateStatusTrigger();
+    return 'ok';
 }
 
 export async function updateMedicineInOrder(orderItemId, {ilosc, uwagi, data_waznosci}) {
