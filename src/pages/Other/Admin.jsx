@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import ThemeToggle from "../../components/ThemeToggle.jsx";
 import apiUrl from "../../constants/api.js";
 import SiteChange from "../../components/SiteChange.jsx";
 import toastService from "../../utils/toast.js";
@@ -300,6 +301,7 @@ function Admin() {
                     {/* Page Title */}
                     <h2 className="text-xl sm:text-2xl font-semibold text-gray-800 text-center sm:text-left w-full sm:w-auto mb-2 sm:mb-0">
                         Zarządzanie Użytkownikami
+                        <ThemeToggle className="ml-1 align-middle"/>
                     </h2>
 
                     {/* Action Buttons */}

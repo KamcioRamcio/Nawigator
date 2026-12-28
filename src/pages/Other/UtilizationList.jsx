@@ -15,6 +15,7 @@
  */
 
 import React, {useState, useEffect, useRef} from 'react';
+import ThemeToggle from "../../components/ThemeToggle.jsx";
 import apiUrl from "../../constants/api.js";
 import UtilizationDetailModal from "../../components/UtilizationDetailModal.jsx";
 import toastService from '../../utils/toast';
@@ -186,8 +187,9 @@ function UtilizationList() {
                             <p className="text-red-800 font-semibold">
                                 Stan na dzień: {currentDate.toLocaleDateString('pl-PL')}
                             </p>
-                            <p className="font-medium">
+                            <p className="font-medium flex items-center gap-1">
                                 Zalogowany jako {username}
+                                <ThemeToggle className="-my-1.5"/>
                             </p>
                         </div>
                     </div>

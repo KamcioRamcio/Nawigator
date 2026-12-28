@@ -5,6 +5,9 @@
   <link rel="icon" type="image/svg+xml" href="src/assets/logo_black.svg" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Nawigator</title>
+  <script>
+    if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark');
+  </script>
 </head>
 <body>
 <div id="app"></div>

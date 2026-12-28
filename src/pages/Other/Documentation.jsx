@@ -1,4 +1,5 @@
 import React, {useState} from 'react';
+import ThemeToggle from "../../components/ThemeToggle.jsx";
 
 const Documentation = () => {
     // State to keep track of the active section
@@ -1400,7 +1401,10 @@ const Documentation = () => {
             {/* Sidebar navigation */}
             <div className="w-full md:w-1/4 bg-linear-to-b from-gray-100 to-gray-200 min-h-screen p-4 shadow-lg">
                 <div className="mb-6">
-                    <h2 className="text-2xl font-bold mb-2 text-gray-800">📚 Dokumentacja</h2>
+                    <div className="flex flex-wrap items-center justify-between mb-2">
+                        <h2 className="text-2xl font-bold text-gray-800">📚 Dokumentacja</h2>
+                        <ThemeToggle/>
+                    </div>
                     <div className="h-1 bg-blue-500 rounded-sm"></div>
                 </div>
                 <nav>

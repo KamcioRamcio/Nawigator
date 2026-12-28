@@ -30,6 +30,7 @@ Playwright (tylko komputer deweloperski: `npx playwright install chromium`). Kon
 | `equipment.spec.js` | dodanie sprzętu, dodanie do spisu minimum leków |
 | `orders.spec.js` | zamówienie z wiersza leku → Przyjęte → stan rośnie raz; PDF |
 | `utilization.spec.js` | utylizacja leku, usunięcie pozycji i całej utylizacji |
+| `theme.spec.js` | tryb ciemny: przełączenie, wszystkie strony, zapamiętanie po odświeżeniu |
 | `admin.spec.js` | użytkownicy, eksport, import złego pliku, import starej bazy, import prawdziwego dumpu |
 
 Raport HTML: `playwright-report/` (nie jest commitowany).
