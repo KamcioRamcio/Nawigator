@@ -22,6 +22,7 @@ function UtilizationDetailModal({ isOpen, onClose, utilizationId, onUtilizationU
     const [confirmMessage, setConfirmMessage] = useState('');
     const canEdit = showEditButton(JSON.parse(localStorage.getItem('user'))?.position || 'viewer');
     const [showSettings, setShowSettings] = useState(false);
+    const [finishDialogOpen, setFinishDialogOpen] = useState(false);
 
     const statusOptions = [
         { value: 'Nowa', label: 'Nowa' },
@@ -108,31 +109,43 @@ function UtilizationDetailModal({ isOpen, onClose, utilizationId, onUtilizationU
         setEditedNotes(e.target.value);
     };
 
-    const saveChanges = async () => {
+    const allItems = [
+        ...(utilization?.leki || []).map(item => ({...item, key: `lek_${item.id}`, stockId: `lek_${item.id_leku}`, name: item.nazwa_leku})),
+        ...(utilization?.sprzet || []).map(item => ({...item, key: `sprzet_${item.id}`, stockId: `sprzet_${item.id_sprzetu}`, name: item.nazwa_sprzetu})),
+    ];
+    const deducted = allItems.filter(item => item.odjeta_ilosc > 0);
+    const givesBack = (items) => `Na stan wróci to, co odjęto: ${items.map(item => `${item.name}: +${item.odjeta_ilosc}`).join(', ')}.`;
+
+    // Stock before and after finishing, counted like the backend does: never below zero, items without a stock row left out.
+    const stockChanges = () => {
+        const left = {};
+        return allItems.filter(item => item.na_stanie !== null).map(item => {
+            const before = left[item.stockId] ?? item.na_stanie;
+            const amount = editedItems[item.key]?.ilosc ?? item.ilosc;
+            const after = Math.round((before - Math.min(amount, Math.max(before, 0))) * 1000) / 1000;
+            left[item.stockId] = after;
+            return {key: item.key, name: item.name, amount, before, after};
+        });
+    };
+
+    const handleSave = () => {
+        const finished = utilization.status === 'Zakończona';
+        if (!finished && editedStatus === 'Zakończona' && stockChanges().length > 0) {
+            setFinishDialogOpen(true);
+        } else if (finished && editedStatus !== 'Zakończona' && deducted.length > 0) {
+            setConfirmMessage(`Utylizacja nie będzie już zakończona. ${givesBack(deducted)}`);
+            setConfirmAction(() => () => saveChanges());
+            setConfirmDialogOpen(true);
+        } else {
+            saveChanges();
+        }
+    };
+
+    const saveChanges = async (deductStock = false) => {
         try {
             setLoading(true);
 
-            // 1. Update utilization details if changed
-            if (editedName !== utilization.nazwa || editedStatus !== utilization.status ||
-                editedCreationDate !== utilization.data_utworzenia || editedNotes !== (utilization.uwagi || '')) {
-
-                const detailsResponse = await fetch(`${apiUrl}utylizacja/${utilizationId}/details`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        nazwa: editedName,
-                        status: editedStatus,
-                        data_utworzenia: editedCreationDate,
-                        uwagi: editedNotes
-                    })
-                });
-
-                if (!detailsResponse.ok) {
-                    throw new Error('Failed to update utilization details');
-                }
-            }
-
-            // 2. Update each item that has changes
+            // 1. Items first, so finishing takes the final quantities off the stock
             const updatePromises = [];
 
             // Process medicine items
@@ -200,6 +213,27 @@ function UtilizationDetailModal({ isOpen, onClose, utilizationId, onUtilizationU
                 });
             }
 
+            // 2. Update utilization details if changed
+            if (editedName !== utilization.nazwa || editedStatus !== utilization.status ||
+                editedCreationDate !== utilization.data_utworzenia || editedNotes !== (utilization.uwagi || '')) {
+
+                const detailsResponse = await fetch(`${apiUrl}utylizacja/${utilizationId}/details`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        nazwa: editedName,
+                        status: editedStatus,
+                        data_utworzenia: editedCreationDate,
+                        uwagi: editedNotes,
+                        odejmijStan: deductStock
+                    })
+                });
+
+                if (!detailsResponse.ok) {
+                    throw new Error('Failed to update utilization details');
+                }
+            }
+
             toastService.success('Utylizacja zaktualizowana pomyślnie');
             await fetchUtilizationDetails();
             setEditMode(false);
@@ -245,7 +279,8 @@ function UtilizationDetailModal({ isOpen, onClose, utilizationId, onUtilizationU
 
 
     const deleteItem = async (itemType, itemId) => {
-        setConfirmMessage('Czy na pewno chcesz usunąć tę pozycję z utylizacji?');
+        const givenBack = deducted.filter(item => item.key === `${itemType}_${itemId}`);
+        setConfirmMessage(`Czy na pewno chcesz usunąć tę pozycję z utylizacji?${givenBack.length ? ` ${givesBack(givenBack)}` : ''}`);
         setConfirmAction(() => async () => {
             try {
                 setLoading(true);
@@ -271,7 +306,7 @@ function UtilizationDetailModal({ isOpen, onClose, utilizationId, onUtilizationU
     };
 
     const deleteUtilization = () => {
-        setConfirmMessage('Czy na pewno chcesz usunąć całą utylizację? Tej operacji nie można cofnąć.');
+        setConfirmMessage(`Czy na pewno chcesz usunąć całą utylizację?${deducted.length ? ` ${givesBack(deducted)}` : ''} Tej operacji nie można cofnąć.`);
         setConfirmAction(() => async () => {
             try {
                 setLoading(true);
@@ -345,7 +380,7 @@ function UtilizationDetailModal({ isOpen, onClose, utilizationId, onUtilizationU
                                 {editMode && (
                                     <>
                                         <button
-                                            onClick={saveChanges}
+                                            onClick={handleSave}
                                             disabled={loading}
                                             className="bg-green-100 text-green-700 px-2 py-1 rounded-sm text-sm flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
                                         >
@@ -459,6 +494,10 @@ function UtilizationDetailModal({ isOpen, onClose, utilizationId, onUtilizationU
                             )}
                         </div>
 
+                        {editMode && deducted.length > 0 && (
+                            <p className="mb-4 text-sm text-gray-600">Ta utylizacja odjęła ilości ze stanu. Zmiana ilości poprawi też stan.</p>
+                        )}
+
                         {/* Medicines */}
                         {utilization.leki && utilization.leki.length > 0 && (
                             <div className="mb-6">
@@ -471,7 +510,7 @@ function UtilizationDetailModal({ isOpen, onClose, utilizationId, onUtilizationU
                                         <th className="border px-4 py-2 text-left">Opakowanie</th>
                                         <th className="border px-4 py-2 text-left">Data ważności</th>
                                         <th className="border px-4 py-2 text-left">Powód utylizacji/Uwagi</th>
-                                        <th className="border px-4 py-2 text-left">Akcje</th>
+                                        {canEdit && <th className="border px-4 py-2 text-left">Akcje</th>}
                                     </tr>
                                     </thead>
                                     <tbody>
@@ -527,7 +566,7 @@ function UtilizationDetailModal({ isOpen, onClose, utilizationId, onUtilizationU
                                                     item.powod_utylizacji || '-'
                                                 )}
                                             </td>
-                                            <td className="border px-4 py-2">
+                                            {canEdit && <td className="border px-4 py-2">
                                                 <button
                                                     onClick={() => deleteItem('lek', item.id)}
                                                     className="bg-red-100 text-red-700 text-xs py-1 px-2 rounded-sm flex items-center"
@@ -535,7 +574,7 @@ function UtilizationDetailModal({ isOpen, onClose, utilizationId, onUtilizationU
                                                 >
                                                     Usuń
                                                 </button>
-                                            </td>
+                                            </td>}
                                         </tr>
                                     ))}
                                     </tbody>
@@ -554,7 +593,7 @@ function UtilizationDetailModal({ isOpen, onClose, utilizationId, onUtilizationU
                                         <th className="border px-4 py-2 text-left">Ilość</th>
                                         <th className="border px-4 py-2 text-left">Data ważności</th>
                                         <th className="border px-4 py-2 text-left">Powód utylizacji</th>
-                                        <th className="border px-4 py-2 text-left">Akcje</th>
+                                        {canEdit && <th className="border px-4 py-2 text-left">Akcje</th>}
                                     </tr>
                                     </thead>
                                     <tbody>
@@ -598,7 +637,7 @@ function UtilizationDetailModal({ isOpen, onClose, utilizationId, onUtilizationU
                                                     item.powod_utylizacji || '-'
                                                 )}
                                             </td>
-                                            <td className="border px-4 py-2">
+                                            {canEdit && <td className="border px-4 py-2">
                                                 <button
                                                     onClick={() => deleteItem('sprzet', item.id)}
                                                     className="bg-red-100 text-red-700 text-xs py-1 px-2 rounded-sm flex items-center"
@@ -606,7 +645,7 @@ function UtilizationDetailModal({ isOpen, onClose, utilizationId, onUtilizationU
                                                 >
                                                     Usuń
                                                 </button>
-                                            </td>
+                                            </td>}
                                         </tr>
                                     ))}
                                     </tbody>
@@ -633,6 +672,34 @@ function UtilizationDetailModal({ isOpen, onClose, utilizationId, onUtilizationU
                 }}
                 onCancel={() => setConfirmDialogOpen(false)}
             />
+            <ConfirmDialog
+                isOpen={finishDialogOpen}
+                message="Kończysz utylizację. Czy odjąć te ilości ze stanu?"
+                confirmLabel="Zakończ i odejmij ze stanu"
+                secondary={{
+                    label: 'Tylko zakończ', onClick: () => {
+                        setFinishDialogOpen(false);
+                        saveChanges();
+                    }
+                }}
+                onConfirm={() => {
+                    setFinishDialogOpen(false);
+                    saveChanges(true);
+                }}
+                onCancel={() => setFinishDialogOpen(false)}
+            >
+                {finishDialogOpen && (
+                    <ul className="mb-6 space-y-2 text-sm">
+                        {stockChanges().map(row => (
+                            <li key={row.key} className="border-b pb-2">
+                                <span className="font-semibold">{row.name}</span> (do utylizacji: {row.amount})
+                                <br/>Stan przed: {row.before}, stan po: {row.after}
+                                {row.amount > row.before && <span className="text-red-600"> (więcej niż na stanie)</span>}
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </ConfirmDialog>
         </div>
     );
 }

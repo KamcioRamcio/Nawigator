@@ -953,7 +953,7 @@ const Documentation = () => {
                         <div className="space-y-2">
                             <div className="p-3 bg-purple-50 rounded-lg border border-purple-200">
                                 <strong className="text-purple-700">Zakończone</strong>
-                                <p className="text-sm text-gray-600 mt-1">utylizacja została zakończona, nie można dodawać nowych pozycji</p>
+                                <p className="text-sm text-gray-600 mt-1">utylizacja została zakończona, nie można dodawać nowych pozycji. Przy zmianie na ten status aplikacja pokazuje stan przed i po i pyta, czy odjąć ilości ze stanu. Zmiana statusu na inny albo usunięcie utylizacji oddaje to, co odjęto</p>
                             </div>
                             <div className="p-3 bg-red-50 rounded-lg border border-red-200">
                                 <strong className="text-red-700">Anulowane</strong>

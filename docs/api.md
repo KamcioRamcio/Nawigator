@@ -80,14 +80,14 @@ Daty: frontend wysyła `YYYY-MM-DD` (pole `<input type="date">`) lub `D.M.YYYY`;
 | Metoda | Ścieżka | Opis |
 |---|---|---|
 | GET | `/utylizacja` | lista z licznikami pozycji |
-| GET | `/utylizacja/:id` | szczegóły z `leki[]`, `sprzet[]` |
+| GET | `/utylizacja/:id` | szczegóły z `leki[]`, `sprzet[]`; pozycja ma też `na_stanie` (`null`, gdy leku/sprzętu nie ma już w spisie) i `odjeta_ilosc` |
 | POST | `/utylizacja` | `{ nazwa*, status, uwagi, kto_utworzyl }` (domyślnie `Nowa`, dziś) |
-| PUT | `/utylizacja/:id/status` | `{ status* }` |
-| PUT | `/utylizacja/:id/details` | `{ nazwa*, status, data_utworzenia, uwagi }` – pominięte zostają |
+| PUT | `/utylizacja/:id/status` | `{ status*, odejmijStan }` – przy `Zakończona` i `odejmijStan: true` ilości schodzą ze stanu (nie poniżej zera); każdy inny status oddaje to, co odjęto |
+| PUT | `/utylizacja/:id/details` | `{ nazwa*, status, odejmijStan, data_utworzenia, uwagi }` – pominięte zostają; status działa jak wyżej |
 | POST | `/utylizacja/lek` | `{ id_utylizacji*, ilosc*, powod_utylizacji*, id_leku, nazwa_leku, opakowanie, ilosc_nominalna, data_waznosci }` |
 | POST | `/utylizacja/sprzet` | `{ id_utylizacji*, ilosc*, powod_utylizacji*, id_sprzetu, nazwa_sprzetu, data_waznosci }` |
-| PUT | `/utylizacja/lek/:id`, `/utylizacja/sprzet/:id` | `{ ilosc*, ... }` |
-| DELETE | `/utylizacja/lek/:id`, `/utylizacja/sprzet/:id` | usunięcie pozycji |
-| DELETE | `/utylizacja/:id` | utylizacja z pozycjami |
+| PUT | `/utylizacja/lek/:id`, `/utylizacja/sprzet/:id` | `{ ilosc*, ... }`; jeśli pozycja była odjęta ze stanu, stan jest poprawiany |
+| DELETE | `/utylizacja/lek/:id`, `/utylizacja/sprzet/:id` | usunięcie pozycji; oddaje to, co odjęto |
+| DELETE | `/utylizacja/:id` | utylizacja z pozycjami; oddaje to, co odjęto |
 
 `*` – pole wymagane.

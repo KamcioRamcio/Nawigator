@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test';
-import {login} from './helpers.js';
+import {login, api} from './helpers.js';
 
 test('wrong password is rejected, correct one logs in', async ({page}) => {
     await page.goto('/');
@@ -49,12 +49,14 @@ test('viewer sees no delete buttons on the summary lists', async ({page}) => {
 
 test('viewer can only look at utilizations', async ({page}) => {
     await login(page);
-    await page.request.post('/api/utylizacja', {data: {nazwa: 'Podgląd E2E'}});
+    const {id} = await api(page, 'utylizacja', {method: 'POST', data: {nazwa: 'Podgląd E2E'}});
+    await api(page, 'utylizacja/lek', {method: 'POST', data: {id_utylizacji: id, nazwa_leku: 'Lek E2E', ilosc: 1, powod_utylizacji: 'x'}});
     await login(page, 'view', null);
     await page.goto('/utylizacja');
     await expect(page.getByRole('button', {name: /Nowa utylizacja/})).toHaveCount(0);
     await page.getByRole('row', {name: /Podgląd E2E/}).getByRole('button', {name: /szczegóły/}).click();
     await page.getByRole('button', {name: /Opcje/}).click();
     await expect(page.getByRole('button', {name: 'PDF'})).toBeVisible();
+    await expect(page.getByRole('cell', {name: 'Lek E2E'})).toBeVisible();
     await expect(page.getByRole('button', {name: /Edytuj|Usuń/})).toHaveCount(0);
 });

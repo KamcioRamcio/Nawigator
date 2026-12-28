@@ -71,7 +71,7 @@ router.get('/:id', validate(idParam), async (req, res) => {
 });
 
 router.put('/:id/status', validate(idParam, body('status').notEmpty().withMessage('Status utylizacji jest wymagany')), async (req, res) => {
-    affected(res, await updateUtilizationStatus(req.params.id, req.body.status), 'Status utylizacji zaktualizowany pomyślnie', NOT_FOUND);
+    affected(res, await updateUtilizationStatus(req.params.id, req.body.status, req.body.odejmijStan === true), 'Status utylizacji zaktualizowany pomyślnie', NOT_FOUND);
 });
 
 router.put('/:id/details', validate(idParam, name), async (req, res) => {

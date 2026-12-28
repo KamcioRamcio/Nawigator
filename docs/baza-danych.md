@@ -30,7 +30,7 @@ erDiagram
 | `Sprzet` | Spis sprzętu: `ilosc_wymagana`, `ilosc_aktualna`, statusy, historia dostaw w `status`. |
 | `Sprzet_zgrany_spis` | Zgrany spis sprzętu (daty w formacie `YYYY-MM-DD` – tak zapisuje je formularz). |
 | `Zamowienia`, `Zamowienia_Leki`, `Zamowienia_Sprzet` | Zamówienia i ich pozycje. Klucze obce: nie można usunąć leku/sprzętu użytego w zamówieniu (API zwraca 409). |
-| `Utylizacje`, `Utylizacje_Leki`, `Utylizacje_Sprzet` | Utylizacje. Pozycje przechowują kopię nazwy, więc historia zostaje po usunięciu leku/sprzętu. |
+| `Utylizacje`, `Utylizacje_Leki`, `Utylizacje_Sprzet` | Utylizacje. Pozycje przechowują kopię nazwy, więc historia zostaje po usunięciu leku/sprzętu. `odjeta_ilosc` to ilość faktycznie zdjęta ze stanu przy zakończeniu (`Leki.ilosc_wstepna` / `Sprzet.ilosc_aktualna`), `NULL` = nic nie zdjęto; tyle wraca po cofnięciu statusu lub usunięciu. |
 | `users` | Użytkownicy: `username`, `password` (jawny tekst – zgodność ze starymi bazami), `position` = `admin` / `user` / `viewer`. |
 | `Utylizacja`, `Uzytkownicy`, `last_ids_temp` | Pozostałości starszych wersji – nieużywane, zostawione dla zgodności. |
 
