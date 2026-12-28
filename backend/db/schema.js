@@ -1,9 +1,10 @@
 // backend/db/schema.js
 // Schema, triggers and idempotent migration. Dates are stored as DD-MM-YYYY text.
 import {getDb} from './index.js';
+import {expiryStatus, TODAY} from './utils.js';
 
-// SQL expression turning a DD-MM-YYYY column into a comparable ISO datetime.
-const euDate = (col) => `datetime(substr(${col}, 7, 4) || '-' || substr(${col}, 4, 2) || '-' || substr(${col}, 1, 2))`;
+// Expiry status as of today; items without a near expiry date fall back to the stock check.
+const expiryToday = (col, qty) => expiryStatus(col, TODAY, `WHEN ${qty} = 0 THEN 'Brak na stanie' ELSE 'Ważny'`);
 
 const TABLES_SQL = `
         CREATE TABLE IF NOT EXISTS Leki
@@ -364,22 +365,9 @@ async function createSyncTriggers() {
     WHERE nazwa_leku = OLD.nazwa_leku;
     END;
 
-    -- Fixed delete triggers
+    -- Deleting is not synced by triggers: the user chooses the scope (deleteFromLists in medicineQueries.js).
     DROP TRIGGER IF EXISTS delete_main_leki_from_min;
-    CREATE TRIGGER IF NOT EXISTS delete_main_leki_from_min
-    AFTER DELETE ON Leki_spis_min
-    BEGIN
-    DELETE FROM Leki
-    WHERE nazwa_leku = OLD.nazwa_leku;
-    END;
-
     DROP TRIGGER IF EXISTS delete_min_leki_from_main;
-    CREATE TRIGGER IF NOT EXISTS delete_min_leki_from_main
-    AFTER DELETE ON Leki
-    BEGIN
-    DELETE FROM Leki_spis_min
-    WHERE nazwa_leku = OLD.nazwa_leku;
-    END;
     `);
 }
 
@@ -394,13 +382,7 @@ export async function addExpiryStatusTrigger() {
         FOR EACH ROW
         BEGIN
             UPDATE Leki
-            SET status_leku = CASE
-                WHEN ${euDate('NEW.data_waznosci')} < datetime('now') THEN 'Przeterminowane'
-                WHEN ${euDate('NEW.data_waznosci')} <= datetime('now', '+1 month') THEN 'Ważność 1 miesiąc'
-                WHEN ${euDate('NEW.data_waznosci')} <= datetime('now', '+3 month') THEN 'Ważność 3 miesiące'
-                WHEN ilosc_wstepna = 0 THEN 'Brak na stanie'
-                ELSE 'Ważny'
-            END
+            SET status_leku = ${expiryToday('NEW.data_waznosci', 'ilosc_wstepna')}
             WHERE id = NEW.id;
         END;
         
@@ -409,16 +391,9 @@ export async function addExpiryStatusTrigger() {
         CREATE TRIGGER IF NOT EXISTS update_medicine_status_on_insert
         AFTER INSERT ON Leki
         FOR EACH ROW
-        WHEN NEW.data_waznosci IS NOT NULL AND NEW.data_waznosci != ''
         BEGIN
             UPDATE Leki
-            SET status_leku = CASE
-                WHEN ${euDate('NEW.data_waznosci')} < datetime('now') THEN 'Przeterminowane'
-                WHEN ${euDate('NEW.data_waznosci')} <= datetime('now', '+1 month') THEN 'Ważność 1 miesiąc'
-                WHEN ${euDate('NEW.data_waznosci')} <= datetime('now', '+3 month') THEN 'Ważność 3 miesiące'
-                WHEN ilosc_wstepna = 0 THEN 'Brak na stanie'
-                ELSE 'Ważny'
-            END
+            SET status_leku = ${expiryToday('NEW.data_waznosci', 'ilosc_wstepna')}
             WHERE id = NEW.id;
         END;
         
@@ -427,16 +402,9 @@ export async function addExpiryStatusTrigger() {
         CREATE TRIGGER IF NOT EXISTS update_sprzet_termin_on_change
         AFTER UPDATE OF data_waznosci ON Sprzet
         FOR EACH ROW
-        WHEN NEW.data_waznosci IS NOT NULL AND NEW.data_waznosci != ''
         BEGIN
             UPDATE Sprzet
-            SET termin = CASE
-                WHEN ${euDate('NEW.data_waznosci')} < datetime('now') THEN 'Przeterminowane'
-                WHEN ${euDate('NEW.data_waznosci')} <= datetime('now', '+1 month') THEN 'Ważność 1 miesiąc'
-                WHEN ${euDate('NEW.data_waznosci')} <= datetime('now', '+3 month') THEN 'Ważność 3 miesiące'
-                WHEN ilosc_aktualna = 0 THEN 'Brak na stanie'
-                ELSE 'Ważny'
-            END
+            SET termin = ${expiryToday('NEW.data_waznosci', 'ilosc_aktualna')}
             WHERE id = NEW.id;
         END;
         
@@ -445,16 +413,9 @@ export async function addExpiryStatusTrigger() {
         CREATE TRIGGER IF NOT EXISTS update_sprzet_termin_on_insert
         AFTER INSERT ON Sprzet
         FOR EACH ROW
-        WHEN NEW.data_waznosci IS NOT NULL AND NEW.data_waznosci != ''
         BEGIN
             UPDATE Sprzet
-            SET termin = CASE
-                WHEN ${euDate('NEW.data_waznosci')} < datetime('now') THEN 'Przeterminowane'
-                WHEN ${euDate('NEW.data_waznosci')} <= datetime('now', '+1 month') THEN 'Ważność 1 miesiąc'
-                WHEN ${euDate('NEW.data_waznosci')} <= datetime('now', '+3 month') THEN 'Ważność 3 miesiące'
-                WHEN ilosc_aktualna = 0 THEN 'Brak na stanie'
-                ELSE 'Ważny'
-            END
+            SET termin = ${expiryToday('NEW.data_waznosci', 'ilosc_aktualna')}
             WHERE id = NEW.id;
         END;
     `);
@@ -465,22 +426,10 @@ export async function updateExpiryStatusTrigger() {
 
     await db.exec(`
         UPDATE Leki
-        SET status_leku = CASE
-            WHEN ${euDate('data_waznosci')} < datetime('now') THEN 'Przeterminowane'
-            WHEN ${euDate('data_waznosci')} <= datetime('now', '+1 month') THEN 'Ważność 1 miesiąc'
-            WHEN ${euDate('data_waznosci')} <= datetime('now', '+3 month') THEN 'Ważność 3 miesiące'
-            WHEN ilosc_wstepna = 0 THEN 'Brak na stanie'
-            ELSE 'Ważny'
-        END;
+        SET status_leku = ${expiryToday('data_waznosci', 'ilosc_wstepna')};
 
         UPDATE Sprzet
-        SET termin = CASE
-            WHEN ${euDate('data_waznosci')} < datetime('now') THEN 'Przeterminowane'
-            WHEN ${euDate('data_waznosci')} <= datetime('now', '+1 month') THEN 'Ważność 1 miesiąc'
-            WHEN ${euDate('data_waznosci')} <= datetime('now', '+3 month') THEN 'Ważność 3 miesiące'
-            WHEN ilosc_aktualna = 0 THEN 'Brak na stanie'
-            ELSE 'Ważny'
-        END;
+        SET termin = ${expiryToday('data_waznosci', 'ilosc_aktualna')};
     `);
 }
 

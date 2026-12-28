@@ -63,7 +63,7 @@ function SiteChange({isOpen, onClose}) {
         <div className="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
             <div
                 ref={modalRef}
-                className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl overflow-hidden transform transition-all duration-300 ease-in-out"
+                className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-full overflow-y-auto transform transition-all duration-300 ease-in-out"
                 style={{
                     opacity: 1,
                     transform: 'scale(1)',

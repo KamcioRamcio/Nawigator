@@ -6,7 +6,7 @@ test('wrong password is rejected, correct one logs in', async ({page}) => {
     await page.locator('#user-select').selectOption({label: 'kamil'});
     await page.locator('#password').fill('zle');
     await page.getByRole('button', {name: 'Zaloguj się'}).click();
-    await expect(page.getByText('Invalid credentials')).toBeVisible();
+    await expect(page.getByText('Nieprawidłowa nazwa użytkownika lub hasło')).toBeVisible();
     await expect(page).toHaveURL(/\/$/);
 
     await login(page, 'kamil', 'admin');
@@ -45,4 +45,16 @@ test('viewer sees no delete buttons on the summary lists', async ({page}) => {
         await expect(page.locator('tbody tr').first()).toBeVisible();
         await expect(page.getByRole('button', {name: /Usuń/})).toHaveCount(0);
     }
+});
+
+test('viewer can only look at utilizations', async ({page}) => {
+    await login(page);
+    await page.request.post('/api/utylizacja', {data: {nazwa: 'Podgląd E2E'}});
+    await login(page, 'view', null);
+    await page.goto('/utylizacja');
+    await expect(page.getByRole('button', {name: /Nowa utylizacja/})).toHaveCount(0);
+    await page.getByRole('row', {name: /Podgląd E2E/}).getByRole('button', {name: /szczegóły/}).click();
+    await page.getByRole('button', {name: /Opcje/}).click();
+    await expect(page.getByRole('button', {name: 'PDF'})).toBeVisible();
+    await expect(page.getByRole('button', {name: /Edytuj|Usuń/})).toHaveCount(0);
 });

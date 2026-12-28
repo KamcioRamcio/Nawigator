@@ -39,9 +39,18 @@ test('add, edit and delete a medicine from the main list', async ({page}) => {
     // delete
     await rowActions(page, 'Aspiryna E2E');
     await row.getByRole('button', {name: /Usuń/}).click();
-    await page.getByRole('dialog').getByRole('button', {name: 'Potwierdź'}).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText('na liście minimum');
+    await dialog.getByRole('button', {name: 'Tylko tę pozycję'}).click();
     await expect(page.getByRole('row', {name: /Aspiryna E2E/})).toHaveCount(0);
     expect(allMedicines(await api(page, 'leki-kategorie')).some(m => m.lek_nazwa === 'Aspiryna E2E')).toBe(false);
+
+    // the minimum list still has it and now nothing else shares the name
+    await page.goto('/minimum-lekow');
+    await rowActions(page, 'Aspiryna E2E');
+    await row.getByRole('button', {name: /Usuń/}).click();
+    await page.getByRole('dialog').getByRole('button', {name: 'Usuń', exact: true}).click();
+    await expect(page.getByRole('row', {name: /Aspiryna E2E/})).toHaveCount(0);
 });
 
 test('main list PDF is generated and downloaded', async ({page}) => {
@@ -57,4 +66,22 @@ test('future status preview lists medicines that will change status', async ({pa
     await page.getByRole('button', {name: 'Sprawdź statusy w przyszłej dacie'}).click();
     await page.locator('input[type="date"]').last().fill('2099-11-01');
     await expect(page.getByText('Ibuprofen').last()).toBeVisible();
+});
+
+test('saving the bulk edit sends only edited rows, so newer data of other rows survives', async ({page}) => {
+    await login(page);
+    const add = async (lek_nazwa) => (await api(page, 'leki-all', {method: 'POST', data: {
+        lek_nazwa, lek_ilosc: 10, lek_ilosc_minimalna: 1, lek_kategoria: 1, lek_data: '2035-01-10',
+    }})).id;
+    const [edited, other] = [await add('Edytowany E2E'), await add('Nietknięty E2E')];
+    await page.goto('/zestawienie-lekow');
+    await page.getByRole('button', {name: 'Edytuj wszystko'}).click();
+    await api(page, `leki/${other}`, {method: 'PUT', data: {lek_nazwa: 'Nietknięty E2E', lek_ilosc: 77, id_kategorii: 1}});
+    const row = page.locator('tr', {has: page.locator('input[value="Edytowany E2E"]')});
+    await row.locator('input[type="date"]').fill('2036-02-20');
+    await page.getByRole('button', {name: 'Zapisz wszystko'}).first().click();
+    await expect(page.getByRole('row', {name: /Edytowany E2E/})).toContainText('20-02-2036');
+    const saved = allMedicines(await api(page, 'leki-kategorie'));
+    expect(saved.find(m => m.lek_id === edited).lek_data).toBe('20-02-2036');
+    expect(saved.find(m => m.lek_id === other).lek_ilosc).toBe(77);
 });

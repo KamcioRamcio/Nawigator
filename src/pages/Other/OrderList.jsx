@@ -101,18 +101,18 @@ function OrderList() {
     return (
         <div className="bg-gray-100 min-h-screen pb-10">
             <div className="mx-auto bg-white shadow-lg rounded-lg">
-                <div className="flex justify-between items-center py-6 border-b bg-gray-200 sticky top-0 z-30">
-                    <button className="rounded-3xl bg-slate-900 text-white font-bold text-lg p-3 ml-8 z-10"
+                <div className="flex flex-col md:flex-row justify-between items-center py-6 gap-2 md:gap-0 border-b bg-gray-200 md:sticky top-0 z-30">
+                    <button className="rounded-3xl bg-slate-900 text-white font-bold text-lg p-3 md:ml-8 z-10"
                             onClick={handleSiteChangeOpen}>
                         Zmiana Arkusza
                     </button>
 
-                    <h1 className="text-2xl font-bold text-gray-800 p-2 text-center mx-auto absolute left-0 right-0">
+                    <h1 className="text-2xl font-bold text-gray-800 p-2 text-center mx-auto md:absolute left-0 right-0">
                         Lista Zamówień
                     </h1>
 
                     <div className="flex items-center">
-                        <div className="flex flex-col items-end mr-6 text-sm">
+                        <div className="flex flex-col items-center md:items-end md:mr-6 text-sm">
                             <p className="text-red-800 font-semibold">
                                 Stan na dzień: {currentDate.toLocaleDateString('pl-PL')}
                             </p>
@@ -125,7 +125,7 @@ function OrderList() {
                     <SiteChange isOpen={siteChange} onClose={handleSiteChangeClose}/>
                 </div>
 
-                <div className="sticky top-[100px] bg-white z-20">
+                <div className="md:sticky top-[100px] bg-white z-20">
                     <div className="flex justify-center items-center gap-6 py-3 border-b border-gray-200">
                         <div className="relative w-1/3">
                             <input
@@ -163,7 +163,7 @@ function OrderList() {
                         <p className="text-gray-500">Ładowanie zamówień...</p>
                     </div>
                 ) : orders.length > 0 ? (
-                    <div className="max-md:overflow-x-auto">
+                    <div className="table-scroll">
                     <table className="w-full">
                         <thead className="text-left sticky top-[168px] z-10">
                         <tr className="bg-gray-200 text-gray-700 uppercase text-sm tracking-wide">
@@ -177,7 +177,7 @@ function OrderList() {
                         <tbody className="bg-white divide-y divide-gray-200">
                         {orders.filter(filterOrder).map(order => (
                             <tr key={order.id} className="hover:bg-gray-50 transition-colors">
-                                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{order.nazwa}</td>
+                                <td className="px-6 py-4 min-w-40 wrap-break-word text-sm font-medium text-gray-900">{order.nazwa}</td>
                                 <td className="px-6 py-4 whitespace-nowrap">
                                     <span className={`px-2 py-1 rounded-full text-xs font-semibold ${getStatusClass(order.status)}`}>
                                         {order.status}

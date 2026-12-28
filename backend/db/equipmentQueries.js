@@ -1,6 +1,9 @@
 // backend/db/equipmentQueries.js
 import {getDb} from './index.js';
-import {formatDateToEuropean} from './utils.js';
+import {formatDateToEuropean, expiryStatus, isoDateOf} from './utils.js';
+
+// Forms send "true"/"false", rows read from the API carry 1/0. Null when not sent.
+const toFlag = (value) => (value === undefined || value === null ? null : [true, 'true', 1, '1'].includes(value) ? 1 : 0);
 
 // Equipment functions
 export async function addEquipment(equipmentData) {
@@ -121,18 +124,13 @@ export async function fetchEquipmentsByDate(date) {
             e.ilosc_wymagana,
             e.ilosc_aktualna,
             e.termin as current_termin,
-            CASE
-                WHEN datetime(substr(e.data_waznosci, 7, 4) || '-' || substr(e.data_waznosci, 4, 2) || '-' || substr(e.data_waznosci, 1, 2)) < datetime(?) THEN 'Przeterminowane'
-                WHEN datetime(substr(e.data_waznosci, 7, 4) || '-' || substr(e.data_waznosci, 4, 2) || '-' || substr(e.data_waznosci, 1, 2)) <= datetime(?, '+1 month') THEN 'Ważność 1 miesiąc'
-                WHEN datetime(substr(e.data_waznosci, 7, 4) || '-' || substr(e.data_waznosci, 4, 2) || '-' || substr(e.data_waznosci, 1, 2)) <= datetime(?, '+3 month') THEN 'Ważność 3 miesiące'
-                ELSE 'Ważny'
-                END AS projected_termin
+            ${expiryStatus('e.data_waznosci', '@date')} AS projected_termin
         FROM Sprzet e
         WHERE e.data_waznosci IS NOT NULL
-          AND projected_termin != 'Ważny' AND projected_termin != current_termin
-        ORDER BY datetime(substr(e.data_waznosci, 7, 4) || '-' || substr(e.data_waznosci, 4, 2) || '-' || substr(e.data_waznosci, 1, 2)) ASC
+          AND (projected_termin = 'Przeterminowane' OR (projected_termin != 'Ważny' AND projected_termin IS NOT current_termin))
+        ORDER BY ${isoDateOf('e.data_waznosci')} ASC
     `;
-    return await db.all(sql, [date, date, date]);
+    return await db.all(sql, {'@date': date});
 }
 
 export async function updateEquipment(id, equipmentData) {
@@ -145,13 +143,8 @@ export async function updateEquipment(id, equipmentData) {
     if (!currentEquipment) return 0;
 
     // Handle boolean values - preserve existing ones unless explicitly changed
-    const na_statku = equipmentData.sprzet_na_statku !== undefined
-        ? (equipmentData.sprzet_na_statku === true || equipmentData.sprzet_na_statku === "true" ? 1 : 0)
-        : currentEquipment.na_statku;
-
-    const torba_ratownika = equipmentData.sprzet_torba_ratownika !== undefined
-        ? (equipmentData.sprzet_torba_ratownika === true || equipmentData.sprzet_torba_ratownika === "true" ? 1 : 0)
-        : currentEquipment.torba_ratownika;
+    const na_statku = toFlag(equipmentData.sprzet_na_statku) ?? currentEquipment.na_statku;
+    const torba_ratownika = toFlag(equipmentData.sprzet_torba_ratownika) ?? currentEquipment.torba_ratownika;
 
     await db.run(
         `UPDATE Sprzet SET

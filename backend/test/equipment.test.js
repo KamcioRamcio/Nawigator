@@ -41,6 +41,17 @@ test('PUT /sprzet/:id keeps booleans/categories not sent; 404 for unknown id', a
     await api.put('/api/sprzet/999999').send({sprzet_nazwa: 'x'}).expect(404);
 });
 
+test('PUT /sprzet/:id with a row as returned by the API keeps "on ship" and "rescuer bag"', async () => {
+    const id = await addEquipment(api, {eq_na_statku: 'true', eq_torba_ratownika: 'true'});
+    const {body} = await api.get('/api/sprzet-kategorie').expect(200);
+    const row = Object.values(body).flatMap(c => Object.values(c)).flat().find(e => e.sprzet_id === id);
+    const flags = () => db.get('SELECT na_statku, torba_ratownika FROM Sprzet WHERE id = ?', id);
+    await api.put(`/api/sprzet/${id}`).send(row).expect(200);
+    assert.deepEqual({...await flags()}, {na_statku: 1, torba_ratownika: 1});
+    await api.put(`/api/sprzet/${id}`).send({...row, sprzet_torba_ratownika: 'false'}).expect(200);
+    assert.deepEqual({...await flags()}, {na_statku: 1, torba_ratownika: 0});
+});
+
 test('DELETE /sprzet/delete/:id', async () => {
     const id = await addEquipment(api);
     await api.delete(`/api/sprzet/delete/${id}`).expect(200);
@@ -52,6 +63,16 @@ test('GET /sprzet/status-by-date/:date', async () => {
     const {body} = await api.get(`/api/sprzet/status-by-date/${isoDate(95)}`).expect(200);
     assert.equal(body.find(e => e.id === id).projected_termin, 'Ważność 1 miesiąc');
     await api.get('/api/sprzet/status-by-date/jutro').expect(400);
+});
+
+test('status-by-date lists expired equipment; clearing the date clears the expired status', async () => {
+    const id = await addEquipment(api, {eq_data: isoDate(0)});
+    const termin = async () => (await db.get('SELECT termin FROM Sprzet WHERE id = ?', id)).termin;
+    assert.equal(await termin(), 'Przeterminowane');
+    const {body} = await api.get(`/api/sprzet/status-by-date/${isoDate(1)}`).expect(200);
+    assert.equal(body.find(e => e.id === id).projected_termin, 'Przeterminowane');
+    await db.run("UPDATE Sprzet SET data_waznosci = '' WHERE id = ?", id);
+    assert.equal(await termin(), 'Ważny');
 });
 
 test('organized equipment: add, partial update (0 is a valid quantity), delete', async () => {

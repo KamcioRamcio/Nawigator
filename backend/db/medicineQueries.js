@@ -1,6 +1,6 @@
 // backend/db/medicineQueries.js
 import {getDb} from './index.js';
-import {formatDateToEuropean} from './utils.js';
+import {formatDateToEuropean, expiryStatus, isoDateOf, inTransaction} from './utils.js';
 
 // Medicine functions
 export async function addMedicine(medicineData) {
@@ -235,26 +235,42 @@ export async function fetchMedicinesByDate(date) {
             l.ilosc_minimalna,
             (l.ilosc_wstepna - l.rozchod_ilosc) AS stan_magazynowy_ilosc,
             l.status_leku as current_status,
-            CASE
-                WHEN datetime(substr(l.data_waznosci, 7, 4) || '-' || substr(l.data_waznosci, 4, 2) || '-' || substr(l.data_waznosci, 1, 2)) < datetime(?) THEN 'Przeterminowane'
-                WHEN datetime(substr(l.data_waznosci, 7, 4) || '-' || substr(l.data_waznosci, 4, 2) || '-' || substr(l.data_waznosci, 1, 2)) <= datetime(?, '+1 month') THEN 'Ważność 1 miesiąc'
-                WHEN datetime(substr(l.data_waznosci, 7, 4) || '-' || substr(l.data_waznosci, 4, 2) || '-' || substr(l.data_waznosci, 1, 2)) <= datetime(?, '+3 month') THEN 'Ważność 3 miesiące'
-                ELSE 'Ważny'
-                END AS projected_status
+            ${expiryStatus('l.data_waznosci', '@date')} AS projected_status
         FROM Leki l
         WHERE l.data_waznosci IS NOT NULL
-          AND projected_status != 'Ważny' AND projected_status != current_status
-        ORDER BY datetime(substr(l.data_waznosci, 7, 4) || '-' || substr(l.data_waznosci, 4, 2) || '-' || substr(l.data_waznosci, 1, 2)) ASC
+          AND (projected_status = 'Przeterminowane' OR (projected_status != 'Ważny' AND projected_status IS NOT current_status))
+        ORDER BY ${isoDateOf('l.data_waznosci')} ASC
     `;
-    return await db.all(sql, [date, date, date]);
+    return await db.all(sql, {'@date': date});
 }
 
-export async function deleteMedicine(id) {
+// Leki and Leki_spis_min have their own ids and are linked only by nazwa_leku.
+const MEDICINE_LISTS = ['Leki', 'Leki_spis_min'];
+
+/** How many rows of both lists share the name of the given row; null if the row does not exist. */
+export async function countSameName(table, id) {
     const db = await getDb();
-
-    const result = await db.run('DELETE FROM Leki WHERE id = ?', [id]);
-    return result.changes;
+    const row = await db.get(`SELECT nazwa_leku FROM ${table} WHERE id = ?`, [id]);
+    if (!row) return null;
+    return db.get(`SELECT (SELECT COUNT(*) FROM Leki WHERE nazwa_leku = @name) AS leki,
+                          (SELECT COUNT(*) FROM Leki_spis_min WHERE nazwa_leku = @name) AS minimum`, {'@name': row.nazwa_leku});
 }
+
+/** Delete one row, or with everywhere=true every row of both lists that shares its name. */
+async function deleteFromLists(table, id, everywhere) {
+    const db = await getDb();
+    return inTransaction(db, async () => {
+        const row = await db.get(`SELECT nazwa_leku FROM ${table} WHERE id = ?`, [id]);
+        if (!row) return 0;
+        if (everywhere) {
+            for (const list of MEDICINE_LISTS) await db.run(`DELETE FROM ${list} WHERE nazwa_leku = ?`, [row.nazwa_leku]);
+        }
+        await db.run(`DELETE FROM ${table} WHERE id = ?`, [id]);
+        return 1;
+    });
+}
+
+export const deleteMedicine = (id, everywhere) => deleteFromLists('Leki', id, everywhere);
 
 // Min medicines functions
 export async function addMinMedicine(data) {
@@ -298,11 +314,7 @@ export async function updateMinMedicine(id, data) {
     return 1;
 }
 
-export async function deleteMinMedicine(id) {
-    const db = await getDb();
-    const result = await db.run('DELETE FROM Leki_spis_min WHERE id = ?', [id]);
-    return result.changes;
-}
+export const deleteMinMedicine = (id, everywhere) => deleteFromLists('Leki_spis_min', id, everywhere);
 
 export async function fetchMinMedicinesByCategory() {
     const db = await getDb();

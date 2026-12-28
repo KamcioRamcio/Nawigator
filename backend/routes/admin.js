@@ -14,7 +14,7 @@ router.get('/users', async (req, res) => {
 });
 
 router.post('/users', validate(
-    body('username').trim().notEmpty().withMessage('Username is required'),
+    body('username').trim().notEmpty().withMessage('Nazwa użytkownika jest wymagana'),
     body('position').isIn(POSITIONS).withMessage('Nieprawidłowa rola (admin, user lub viewer)'),
 ), async (req, res) => {
     const id = await addUser(req.body);

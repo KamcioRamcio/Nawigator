@@ -5,6 +5,7 @@ import toastService from '../utils/toast';
 const generateUtilizationPDF = (...args) => import("../utils/utilizationPdfGenerator").then((m) => m.generateUtilizationPDF(...args));
 import ConfirmDialog from './ConfirmDialog';
 import {formatDate, toInputDate} from "../utils/dates.js";
+import {showEditButton} from "../constants/permisions.js";
 import {utilizationStatusColor} from "../constants/statuses.js";
 
 function UtilizationDetailModal({ isOpen, onClose, utilizationId, onUtilizationUpdate }) {
@@ -19,6 +20,7 @@ function UtilizationDetailModal({ isOpen, onClose, utilizationId, onUtilizationU
     const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
     const [confirmAction, setConfirmAction] = useState(null);
     const [confirmMessage, setConfirmMessage] = useState('');
+    const canEdit = showEditButton(JSON.parse(localStorage.getItem('user'))?.position || 'viewer');
     const [showSettings, setShowSettings] = useState(false);
 
     const statusOptions = [
@@ -298,10 +300,10 @@ function UtilizationDetailModal({ isOpen, onClose, utilizationId, onUtilizationU
 
     return (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-            <div className="bg-white rounded-lg p-6 max-w-4xl w-full max-h-[90vh] overflow-auto">
-                <div className="flex justify-between items-center mb-4">
+            <div className="bg-white rounded-lg p-4 md:p-6 max-w-4xl w-full max-h-[90vh] overflow-auto">
+                <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
                     <h2 className="text-2xl font-bold">Szczegóły utylizacji</h2>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                         <button
                             onClick={() => setShowSettings(!showSettings)}
                             className="bg-indigo-100 text-indigo-700 px-3 py-1.5 rounded-sm text-sm flex items-center gap-1"
@@ -312,7 +314,7 @@ function UtilizationDetailModal({ isOpen, onClose, utilizationId, onUtilizationU
                         </button>
 
                         {showSettings && (
-                            <div className="flex gap-1 animate-fadeIn">
+                            <div className="flex flex-wrap gap-1 animate-fadeIn">
                                 {!editMode && !loading && (
                                     <>
                                         <button
@@ -322,6 +324,7 @@ function UtilizationDetailModal({ isOpen, onClose, utilizationId, onUtilizationU
                                             <span>📄</span>
                                             <span>PDF</span>
                                         </button>
+                                        {canEdit && <>
                                         <button
                                             onClick={() => setEditMode(true)}
                                             className="bg-blue-100 text-blue-700 px-2 py-1 rounded-sm text-sm flex items-center gap-1"
@@ -336,6 +339,7 @@ function UtilizationDetailModal({ isOpen, onClose, utilizationId, onUtilizationU
                                             <span>🗑️</span>
                                             <span>Usuń</span>
                                         </button>
+                                        </>}
                                     </>
                                 )}
                                 {editMode && (
@@ -388,7 +392,7 @@ function UtilizationDetailModal({ isOpen, onClose, utilizationId, onUtilizationU
                     </div>
                 ) : utilization ? (
                     <div>
-                        <div className="grid grid-cols-2 gap-4 mb-6">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
                             <div>
                                 <p className="font-semibold">Nazwa utylizacji:</p>
                                 {editMode ? (
@@ -459,7 +463,7 @@ function UtilizationDetailModal({ isOpen, onClose, utilizationId, onUtilizationU
                         {utilization.leki && utilization.leki.length > 0 && (
                             <div className="mb-6">
                                 <h3 className="text-xl font-semibold mb-2">Leki ({utilization.leki.length})</h3>
-                                <table className="w-full border-collapse">
+                                <div className="overflow-x-auto"><table className="w-full border-collapse">
                                     <thead>
                                     <tr className="bg-gray-100">
                                         <th className="border px-4 py-2 text-left">Nazwa</th>
@@ -535,7 +539,7 @@ function UtilizationDetailModal({ isOpen, onClose, utilizationId, onUtilizationU
                                         </tr>
                                     ))}
                                     </tbody>
-                                </table>
+                                </table></div>
                             </div>
                         )}
 
@@ -543,7 +547,7 @@ function UtilizationDetailModal({ isOpen, onClose, utilizationId, onUtilizationU
                         {utilization.sprzet && utilization.sprzet.length > 0 && (
                             <div>
                                 <h3 className="text-xl font-semibold mb-2">Sprzęt ({utilization.sprzet.length})</h3>
-                                <table className="w-full border-collapse">
+                                <div className="overflow-x-auto"><table className="w-full border-collapse">
                                     <thead>
                                     <tr className="bg-gray-100">
                                         <th className="border px-4 py-2 text-left">Nazwa</th>
@@ -606,7 +610,7 @@ function UtilizationDetailModal({ isOpen, onClose, utilizationId, onUtilizationU
                                         </tr>
                                     ))}
                                     </tbody>
-                                </table>
+                                </table></div>
                             </div>
                         )}
 

@@ -202,7 +202,7 @@ function Admin() {
             toastService.success("Użytkownik dodany pomyślnie!");
             fetchUsers();
         } catch (err) {
-            setError("Failed to add user. Please try again.");
+            setError("Nie udało się dodać użytkownika. Spróbuj ponownie.");
             console.error("Error adding user:", err);
             toastService.error(`Błąd podczas dodawania użytkownika: ${err.message}`);
         }

@@ -1,5 +1,5 @@
 // Shared helpers for route handlers (Express 5 forwards async errors to errorHandler on its own).
-import {validationResult, param} from 'express-validator';
+import {validationResult, param, body} from 'express-validator';
 
 /** Run express-validator rules, answer 400 with { errors } when any fails. */
 export const validate = (...rules) => [
@@ -10,6 +10,10 @@ export const validate = (...rules) => [
         next();
     },
 ];
+
+/** Optional stock quantity: empty or a number >= 0. */
+export const quantityField = (field, label) =>
+    body(field).optional({values: 'falsy'}).isFloat({min: 0}).withMessage(`${label} musi być liczbą nieujemną`);
 
 export const idParam = param('id').isInt({min: 1}).withMessage('Nieprawidłowe ID');
 

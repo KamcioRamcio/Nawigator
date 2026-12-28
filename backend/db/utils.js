@@ -20,6 +20,24 @@ export function todayEuropean(now = new Date()) {
 /** SQL expression for sorting a DD-MM-YYYY column chronologically. */
 export const sortableDate = (col) => `substr(${col}, 7, 4) || substr(${col}, 4, 2) || substr(${col}, 1, 2)`;
 
+/** SQL expression turning a DD-MM-YYYY column into an ISO date (NULL if it is not a date). */
+export const isoDateOf = (col) => `date(substr(${col}, 7, 4) || '-' || substr(${col}, 4, 2) || '-' || substr(${col}, 1, 2))`;
+
+/** SQL: today in the ship's time zone. Plain 'now' is UTC, i.e. still yesterday during the 00:05 job. */
+export const TODAY = "date('now', 'localtime')";
+
+// SQLite turns 31 January + 1 month into 3 March; stop at the last day of the target month instead.
+const addMonths = (day, n) =>
+    `min(date(${day}, '+${n} month'), date(${day}, 'start of month', '+${n + 1} month', '-1 day'))`;
+
+/** SQL expression: expiry status of a DD-MM-YYYY column on the given day. An item is expired on its expiry date. */
+export const expiryStatus = (col, day, otherwise = "ELSE 'Ważny'") => `CASE
+                WHEN ${isoDateOf(col)} <= date(${day}) THEN 'Przeterminowane'
+                WHEN ${isoDateOf(col)} <= ${addMonths(day, 1)} THEN 'Ważność 1 miesiąc'
+                WHEN ${isoDateOf(col)} <= ${addMonths(day, 3)} THEN 'Ważność 3 miesiące'
+                ${otherwise}
+            END`;
+
 /** Run fn inside a transaction on the shared connection. */
 export async function inTransaction(db, fn) {
     await db.exec('BEGIN');

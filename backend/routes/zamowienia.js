@@ -91,7 +91,11 @@ router.delete('/zamowienia/sprzet/:id', validate(idParam), async (req, res) => {
 });
 
 router.delete('/zamowienia/:id', validate(idParam), async (req, res) => {
-    affected(res, await deleteOrder(req.params.id), 'Zamówienie usunięte pomyślnie', NOT_FOUND);
+    const result = await deleteOrder(req.params.id, {undoReceipt: req.query.cofnijPrzyjecie === 'true'});
+    if (result === 'received') {
+        return res.status(409).json({error: 'Zamówienie zostało już przyjęte. Usunięcie cofnie stany dodane przy przyjęciu.', code: 'ORDER_RECEIVED'});
+    }
+    affected(res, result === 'ok', 'Zamówienie usunięte pomyślnie', NOT_FOUND);
 });
 
 export default router;

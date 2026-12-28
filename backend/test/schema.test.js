@@ -2,6 +2,7 @@ import {test, before, after} from 'node:test';
 import assert from 'node:assert/strict';
 import {setup, teardown, euDate} from './helpers.js';
 import {migrate, updateDateFormatToEuropean, refreshStatuses, updateStatusTrigger} from '../db/schema.js';
+import {expiryStatus} from '../db/utils.js';
 
 let db;
 before(async () => ({db} = await setup()));
@@ -54,6 +55,24 @@ test('date normalisation: ISO and D.M.YYYY become DD-MM-YYYY, unknown formats ar
     assert.equal((await db.get(`SELECT data_zamowienia AS d FROM Zamowienia WHERE nazwa = 'z'`)).d, '07-11-2026');
 });
 
+test('expiry status boundaries: expiry day, month ends, unusable dates', async () => {
+    const cases = [
+        ['30-01-2027', '2027-01-29', 'Ważność 1 miesiąc'],
+        ['30-01-2027', '2027-01-30', 'Przeterminowane'],
+        ['30-01-2027', '2027-01-31', 'Przeterminowane'],
+        ['28-02-2027', '2027-01-31', 'Ważność 1 miesiąc'],
+        ['01-03-2027', '2027-01-31', 'Ważność 3 miesiące'],
+        ['28-03-2027', '2027-02-28', 'Ważność 1 miesiąc'],
+        ['30-04-2027', '2027-01-31', 'Ważność 3 miesiące'],
+        ['01-05-2027', '2027-01-31', 'Ważny'],
+        ['', '2027-01-31', 'Ważny'],
+    ];
+    for (const [expiry, day, expected] of cases) {
+        const {s} = await db.get(`SELECT ${expiryStatus('@expiry', '@day')} AS s`, {'@expiry': expiry, '@day': day});
+        assert.equal(s, expected, `${expiry} on ${day}`);
+    }
+});
+
 test('refreshStatuses computes expiry (status_leku/termin) and stock status', async () => {
     await db.exec('DELETE FROM Leki; DELETE FROM Sprzet;');
     const rows = [
@@ -87,7 +106,7 @@ test('refreshStatuses computes expiry (status_leku/termin) and stock status', as
     });
 });
 
-test('Leki and Leki_spis_min stay in sync (insert, update, delete both ways)', async () => {
+test('Leki and Leki_spis_min stay in sync (insert, update both ways); a plain delete is not synced', async () => {
     await db.exec('DELETE FROM Leki; DELETE FROM Leki_spis_min;');
     await db.run(`INSERT INTO Leki (nazwa_leku, opakowanie) VALUES ('Sync', 'amp.')`);
     assert.equal((await db.get(`SELECT pakowanie FROM Leki_spis_min WHERE nazwa_leku = 'Sync'`)).pakowanie, 'amp.');
@@ -99,7 +118,7 @@ test('Leki and Leki_spis_min stay in sync (insert, update, delete both ways)', a
     assert.ok(await db.get(`SELECT 1 FROM Leki WHERE nazwa_leku = 'FromMin'`));
 
     await db.run(`DELETE FROM Leki WHERE nazwa_leku = 'Sync2'`);
-    assert.equal(await db.get(`SELECT 1 FROM Leki_spis_min WHERE nazwa_leku = 'Sync2'`), undefined);
+    assert.ok(await db.get(`SELECT 1 FROM Leki_spis_min WHERE nazwa_leku = 'Sync2'`));
 });
 
 test('stock-only change of a medicine does not touch Leki_spis_min; synced fields still propagate', async () => {

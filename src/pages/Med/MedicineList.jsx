@@ -2,11 +2,13 @@ import React, { useEffect, useState } from "react";
 import apiUrl from "../../constants/api.js";
 import ConstantsMedicine from "../../constants/constantsMedicine.js";
 import AddItemModal from "../../components/AddItemModal.jsx";
+import DeleteMedicineDialog from "../../components/DeleteMedicineDialog.jsx";
 import SiteChange from "../../components/SiteChange.jsx";
 import { showEditButtonNoMain, showAddButton, showDeleteButton } from "../../constants/permisions.js";
 import toastService from '../../utils/toast.js';
 import {apiError} from "../../utils/apiError.js";
 import {toInputDate} from "../../utils/dates.js";
+import {useHeight} from "../../utils/useHeight.js";
 
 /**
  * MedicineList Component
@@ -17,6 +19,9 @@ function MedicineList() {
     // State management for medicine data and UI interactions
     const [medicines, setMedicines] = useState([]);
     const [currentDate, setCurrentDate] = useState(new Date());
+    const [medicineToDelete, setMedicineToDelete] = useState(null);
+    const [headerRef, headerHeight] = useHeight();
+    const [searchRef, searchHeight] = useHeight();
     const [globalEditMode, setGlobalEditMode] = useState(false);
     const [editedValues, setEditedValues] = useState({});
     const [medicineAdd, setMedicineAdd] = useState(false);
@@ -168,7 +173,7 @@ function MedicineList() {
                 // a new parent category invalidates the lower levels
                 ...(field === 'id_kategorii' ? {id_pod_kategorii: null, id_pod_pod_kategorii: null} : {}),
                 ...(field === 'id_pod_kategorii' ? {id_pod_pod_kategorii: null} : {}),
-                rozchod_kto_zmienil: username,
+                touched: true, rozchod_kto_zmienil: username,
             },
         }));
         setHasChanges(true);
@@ -219,7 +224,7 @@ function MedicineList() {
      * Provides toast notifications for success, partial success, or failure.
      */
     const handleSaveAll = async () => {
-        const medicineIds = Object.keys(editedValues);
+        const medicineIds = Object.keys(editedValues).filter(id => editedValues[id].touched); // untouched rows would overwrite newer data
         if (medicineIds.length === 0) {
             toastService.info('Brak zmian do zapisania');
             return;
@@ -234,7 +239,7 @@ function MedicineList() {
                 });
 
                 if (!response.ok) {
-                    throw new Error(`HTTP error! status: ${response.status}`);
+                    throw new Error(await apiError(response));
                 }
                 return { success: true, id: medicineId };
             } catch (error) {
@@ -253,7 +258,7 @@ function MedicineList() {
             setEditedValues({});
             setHasChanges(false);
         } else if (successes === 0) {
-            toastService.error(`Błąd podczas zapisywania zmian. Żadna pozycja nie została zaktualizowana.`);
+            toastService.error(`Nie zapisano zmian: ${results[0].error}`);
         } else {
             toastService.warning(`Zapisano częściowo: ${successes} pozycji, ${failures} błędów`);
         }
@@ -320,31 +325,11 @@ function MedicineList() {
      * Displays toast notifications based on the outcome of the delete operation.
      * @param {string} medicineId - The ID of the medicine to be deleted.
      */
-    const handleDeleteMedicine = async (medicineId) => {
-        if (!showDeleteButton(userPosition)) return;
-        if (!confirm("Czy na pewno chcesz usunąć tę pozycję? Ta operacja jest nieodwracalna.")) {
-            return;
-        }
-        try {
-            const response = await fetch(apiUrl + "leki/delete/" + medicineId, {
-                method: "DELETE",
-            });
-            if (!response.ok) {
-                throw new Error(await apiError(response));
-            }
-            toastService.info('Lek został usunięty');
-        } catch (error) {
-            console.error("Error deleting medicine:", error);
-            toastService.error(`Błąd podczas usuwania leku: ${error.message}`);
-        }
-        fetchMedicines();
-    };
-
     return (
         <div className="bg-gray-100 min-h-screen pb-10">
             <div className="mx-auto bg-white shadow-lg rounded-lg">
                 {/* Header Section */}
-                <div className="flex flex-col md:flex-row justify-between items-center py-4 md:py-6 px-4 md:px-8 border-b bg-gray-200 md:sticky top-0 z-30">
+                <div className="flex flex-col md:flex-row justify-between items-center py-4 md:py-6 px-4 md:px-8 border-b bg-gray-200 md:sticky top-0 z-30" ref={headerRef}>
                     {/* Site Change Button */}
                     <button
                         className="rounded-3xl bg-slate-900 text-white font-bold text-base md:text-lg p-2 md:p-3 mb-2 md:mb-0 md:ml-8 z-10"
@@ -591,7 +576,7 @@ function MedicineList() {
                 </div>
 
                 {/* Search Bar Section */}
-                <div className="md:sticky top-[100px] bg-white z-20 p-1">
+                <div ref={searchRef} className="md:sticky bg-white z-20 p-1" style={{top: `${headerHeight}px`}}>
                     <div className="flex justify-center items-center w-full md:w-1/2 mx-auto my-4 relative">
                         <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
                             <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -609,9 +594,9 @@ function MedicineList() {
                 </div>
 
                 {/* Medicines Table Section */}
-                <div className="relative max-md:overflow-x-auto">
+                <div className="relative table-scroll">
                     <table className="min-w-full divide-y divide-gray-200">
-                        <thead className="bg-gray-200 sticky top-[180px] z-10">
+                        <thead className="bg-gray-200 sticky z-10" style={{top: `${headerHeight + searchHeight}px`}}>
                         <tr className="text-gray-700 uppercase text-xs md:text-sm tracking-wider">
                             <th scope="col" className="px-2 py-3 text-left">Nazwa Leku</th>
                             <th scope="col" className="px-2 py-3 text-left">Aktualnie na statku</th>
@@ -761,7 +746,7 @@ function MedicineList() {
                                                                             {/* Delete button only visible when not in global edit mode */}
                                                                             {!globalEditMode && showDeleteButton(userPosition) && (
                                                                                 <button
-                                                                                    onClick={() => handleDeleteMedicine(medicine.lek_id)}
+                                                                                    onClick={() => setMedicineToDelete({id: medicine.lek_id, name: medicine.lek_nazwa})}
                                                                                     className="bg-red-100 text-red-700 text-xs py-1 px-2 rounded-sm hover:bg-red-200"
                                                                                 >
                                                                                     Usuń
@@ -784,6 +769,7 @@ function MedicineList() {
                     </table>
                 </div>
             </div>
+            <DeleteMedicineDialog target={medicineToDelete} list="leki" onClose={() => setMedicineToDelete(null)} onDeleted={fetchMedicines}/>
         </div>
     );
 }

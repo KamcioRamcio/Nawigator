@@ -36,14 +36,15 @@ Daty: frontend wysyła `YYYY-MM-DD` (pole `<input type="date">`) lub `D.M.YYYY`;
 | Metoda | Ścieżka | Opis |
 |---|---|---|
 | GET | `/leki-kategorie` | drzewo `kategoria → podkategoria → podpodkategoria → [leki]` (`"null"` = brak) |
-| GET | `/leki/status-by-date/:date` | `:date` = `YYYY-MM-DD`; leki, których status ważności zmieni się do tej daty |
+| GET | `/leki/status-by-date/:date` | `:date` = `YYYY-MM-DD`; leki przeterminowane w tym dniu (także już przeterminowane) oraz te, których status ważności zmieni się do tej daty |
 | POST | `/leki-all` | `{ lek_nazwa*, lek_ilosc, lek_data, lek_ilosc_minimalna, lek_kategoria, ... }` → 201 `{ id }` |
 | PUT | `/leki/:id` | pełna aktualizacja (`lek_nazwa*`, `rozchod_ilosc`, `id_kategorii`, ...) |
-| DELETE | `/leki/delete/:id` | 409 jeśli lek jest w zamówieniu |
+| GET | `/leki/:id/wystapienia`, `/leki-min/:id/wystapienia` | `{ leki, minimum }` – ile pozycji na obu listach ma tę samą nazwę |
+| DELETE | `/leki/delete/:id` | `?zakres=pozycja` usuwa tylko tę pozycję, `wszedzie` (domyślnie) wszystkie o tej nazwie z obu list; 409 jeśli lek jest w zamówieniu |
 | GET | `/leki-min-kategorie` | drzewo spisu minimum |
 | POST | `/leki-min` | `{ nazwa_leku*, id_kategorii*, pakowanie, w_opakowaniu, ... }` |
 | PUT | `/leki-min/:id` | pola pominięte zostają; `""` dla ID kategorii czyści kategorię |
-| DELETE | `/leki-min/:id` | |
+| DELETE | `/leki-min/:id` | `?zakres=` jak dla `/leki/delete/:id` |
 
 ## Sprzęt
 
@@ -72,7 +73,7 @@ Daty: frontend wysyła `YYYY-MM-DD` (pole `<input type="date">`) lub `D.M.YYYY`;
 | POST | `/zamowienia/sprzet` | `{ id_zamowienia*, id_sprzetu*, ilosc*, ... }` |
 | PUT | `/zamowienia/lek/:id`, `/zamowienia/sprzet/:id` | `{ ilosc*, uwagi, data_waznosci }` |
 | DELETE | `/zamowienia/lek/:id`, `/zamowienia/sprzet/:id` | usunięcie pozycji |
-| DELETE | `/zamowienia/:id` | zamówienie z pozycjami, przeliczenie statusów |
+| DELETE | `/zamowienia/:id` | zamówienie z pozycjami, przeliczenie statusów; przyjęte wymaga `?cofnijPrzyjecie=true` (cofa dodany stan), inaczej 409 `ORDER_RECEIVED` |
 
 ## Utylizacja (`/utylizacja`)
 

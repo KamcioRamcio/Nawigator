@@ -54,6 +54,22 @@ test('DELETE /leki/delete/:id removes it (and from min list); unknown id is 404'
     await api.delete(`/api/leki/delete/${id}`).expect(404);
 });
 
+test('delete scope: one row only, or every row with the same name on both lists', async () => {
+    const [a, b] = [await addMedicine(api, {lek_nazwa: 'Partia'}), await addMedicine(api, {lek_nazwa: 'Partia'})];
+    const count = async () => (await api.get(`/api/leki/${b}/wystapienia`).expect(200)).body;
+    assert.deepEqual(await count(), {leki: 2, minimum: 1});
+    await api.delete(`/api/leki/delete/${a}?zakres=pozycja`).expect(200);
+    assert.deepEqual(await count(), {leki: 1, minimum: 1});
+    const {id: min} = await db.get(`SELECT id FROM Leki_spis_min WHERE nazwa_leku = 'Partia'`);
+    await api.delete(`/api/leki-min/${min}?zakres=pozycja`).expect(200);
+    assert.deepEqual(await count(), {leki: 1, minimum: 0});
+    await api.delete(`/api/leki/delete/${b}?zakres=zle`).expect(400);
+
+    const c = await addMedicine(api, {lek_nazwa: 'Partia'});
+    await api.delete(`/api/leki/delete/${c}?zakres=wszedzie`).expect(200);
+    await api.get(`/api/leki/${b}/wystapienia`).expect(404);
+});
+
 test('deleting a medicine used in an order answers 409 instead of 500', async () => {
     const id = await addMedicine(api);
     const {body: order} = await api.post('/api/zamowienia').send({nazwa: 'Z'}).expect(201);
@@ -69,6 +85,17 @@ test('GET /leki/status-by-date/:date lists medicines whose status will change by
     assert.equal(hit.current_status, 'Ważny');
     assert.equal(hit.projected_status, 'Ważność 1 miesiąc');
     await api.get('/api/leki/status-by-date/01-01-2025').expect(400);
+});
+
+test('status-by-date: already expired items and items expiring on the chosen day are listed as expired', async () => {
+    const expired = await addMedicine(api, {lek_data: isoDate(-40)});
+    const sameDay = await addMedicine(api, {lek_data: isoDate(30)});
+    const dayAfter = await addMedicine(api, {lek_data: isoDate(31)});
+    const {body} = await api.get(`/api/leki/status-by-date/${isoDate(30)}`).expect(200);
+    const status = (id) => body.find(m => m.id === id)?.projected_status;
+    assert.equal(status(expired), 'Przeterminowane');
+    assert.equal(status(sameDay), 'Przeterminowane');
+    assert.notEqual(status(dayAfter), 'Przeterminowane');
 });
 
 test('min list: add, update (incl. clearing fields), delete, 404s', async () => {
@@ -96,4 +123,11 @@ test('min list: add, update (incl. clearing fields), delete, 404s', async () => 
     await api.put('/api/leki-min/999999').send({nazwa_leku: 'x'}).expect(404);
     await api.delete(`/api/leki-min/${body.id}`).expect(200);
     await api.delete(`/api/leki-min/${body.id}`).expect(404);
+});
+
+test('negative quantities are rejected', async () => {
+    const id = await addMedicine(api);
+    for (const field of ['lek_ilosc', 'lek_ilosc_minimalna', 'rozchod_ilosc']) {
+        await api.put(`/api/leki/${id}`).send({lek_nazwa: 'X', [field]: -1}).expect(400);
+    }
 });
