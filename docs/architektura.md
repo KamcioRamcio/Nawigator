@@ -36,6 +36,7 @@ flowchart LR
 - **Daty jako tekst `DD-MM-YYYY`.** Tak zapisywały je wcześniejsze wersje; migracja ujednolica starsze formaty.
 - **Migracja przy każdym starcie i imporcie** (`migrate()` w `backend/db/schema.js`) – idempotentna, pozwala importować eksporty ze starych wersji.
 - **Logowanie po stronie serwera** (`POST /api/login`) z tymi samymi zasadami co wcześniej; API nie zwraca haseł. Uprawnienia (admin/user/viewer) są nadal sprawdzane tylko w interfejsie.
+- **Tryb ciemny przez podmianę palety.** Przycisk `ThemeToggle` ustawia klasę `dark` na `<html>` i zapamiętuje wybór w przeglądarce (`localStorage`, klucz `theme`). Strony używają zwykłych klas kolorów Tailwinda, a `src/index.css` podmienia ich wartości pod `html.dark`. Nowy kolor na stronie wymaga sprawdzenia w obu trybach.
 
 ## Przepływ importu bazy
 

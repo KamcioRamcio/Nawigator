@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import ThemeToggle from "../../components/ThemeToggle.jsx";
 import apiUrl from "../../constants/api.js";
 import ConstantsMedicine from "../../constants/constantsMedicine.js";
 import AddItemModal from "../../components/AddItemModal.jsx";
@@ -339,7 +340,7 @@ function MedicineList() {
                     </button>
 
                     {/* Page Title */}
-                    <h1 className="text-xl md:text-2xl font-bold text-gray-800 p-2 text-center md:mx-auto md:absolute md:left-0 md:right-0">
+                    <h1 className="text-xl md:text-2xl font-bold text-gray-800 p-2 text-center">
                         Zestawienie Leków
                     </h1>
 
@@ -349,8 +350,9 @@ function MedicineList() {
                             <p className="text-red-800 font-semibold">
                                 Stan na dzień: {currentDate.toLocaleDateString('pl-PL')}
                             </p>
-                            <p className="font-medium">
+                            <p className="font-medium flex items-center gap-1">
                                 Zalogowany jako {username}
+                                <ThemeToggle className="-my-1.5"/>
                             </p>
                         </div>
 

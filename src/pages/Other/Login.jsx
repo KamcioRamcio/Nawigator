@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
+import ThemeToggle from "../../components/ThemeToggle.jsx";
 import apiUrl from "../../constants/api.js";
 import logo from "../../assets/logo_black.png";
 import toastService from "../../utils/toast.js";
@@ -128,7 +129,10 @@ function Login() {
 
     return (
         <div className="min-h-screen bg-linear-to-b from-blue-100 to-gray-100 flex items-center justify-center py-6 px-4 sm:px-6 lg:px-8">
-            <div className="max-w-md w-full space-y-6 bg-white p-6 sm:p-8 rounded-xl shadow-xl border border-gray-200">
+            <div className="relative max-w-md w-full space-y-6 bg-white p-6 sm:p-8 rounded-xl shadow-xl border border-gray-200">
+                <div className="absolute top-3 right-3">
+                    <ThemeToggle/>
+                </div>
                 {/* Logo and Title Section */}
                 <div className="flex flex-col items-center text-center">
                     <img src={logo} alt="Logo" className="h-20 sm:h-24 mb-4"/>

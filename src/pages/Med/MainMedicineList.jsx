@@ -1,4 +1,5 @@
 import React, {useEffect, useState} from "react";
+import ThemeToggle from "../../components/ThemeToggle.jsx";
 import apiUrl from "../../constants/api.js";
 import AddItemModal from "../../components/AddItemModal.jsx";
 import SiteChange from "../../components/SiteChange.jsx";
@@ -785,8 +786,9 @@ function MainMedicineList() {
                                 <p className="text-red-800 font-semibold">
                                     Stan na dzień: {currentDate}
                                 </p>
-                                <p className="font-medium">
+                                <p className="font-medium flex items-center gap-1">
                                     Zalogowany jako {username}
+                                    <ThemeToggle className="-my-1.5"/>
                                 </p>
                             </div>
                         </div>

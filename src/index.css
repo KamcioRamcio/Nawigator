@@ -1,5 +1,90 @@
 @import 'tailwindcss';
 
+/* Dark mode swaps the palette under html.dark, so pages keep their normal colour classes.
+   Backgrounds listed here have their own variables: they are solid fills under white text
+   and must not turn light together with the text and border shades of the same colour. */
+@theme {
+    --background-color-white: #fff;
+    --text-color-black: #000;
+    --text-color-gray-500: --theme(--color-gray-500 inline); --text-color-gray-600: --theme(--color-gray-600 inline);
+    --text-color-purple-500: --theme(--color-purple-500 inline);
+    --text-color-slate-800: --theme(--color-slate-800 inline);
+    --background-color-slate-300: --theme(--color-slate-300 inline); --background-color-slate-400: --theme(--color-slate-400 inline); --background-color-slate-500: --theme(--color-slate-500 inline); --background-color-slate-600: --theme(--color-slate-600 inline); --background-color-slate-700: --theme(--color-slate-700 inline); --background-color-slate-800: --theme(--color-slate-800 inline); --background-color-slate-900: --theme(--color-slate-900 inline);
+    --background-color-gray-900: --theme(--color-gray-900 inline);
+    --background-color-amber-600: --theme(--color-amber-600 inline); --background-color-amber-700: --theme(--color-amber-700 inline);
+    --background-color-blue-600: --theme(--color-blue-600 inline); --background-color-blue-700: --theme(--color-blue-700 inline); --background-color-blue-800: --theme(--color-blue-800 inline);
+    --background-color-green-600: --theme(--color-green-600 inline); --background-color-green-700: --theme(--color-green-700 inline);
+    --background-color-indigo-600: --theme(--color-indigo-600 inline); --background-color-indigo-700: --theme(--color-indigo-700 inline);
+    --background-color-purple-600: --theme(--color-purple-600 inline); --background-color-purple-700: --theme(--color-purple-700 inline);
+    --background-color-red-600: --theme(--color-red-600 inline); --background-color-red-700: --theme(--color-red-700 inline); --background-color-red-800: --theme(--color-red-800 inline); --background-color-red-900: --theme(--color-red-900 inline);
+}
+
+html.dark {
+    --surface: #1a2332;
+    color-scheme: dark;
+    color: var(--color-gray-900);
+    background-color: var(--color-gray-100);
+
+    --background-color-white: var(--surface);
+    --text-color-black: var(--color-gray-900);
+    --text-color-slate-800: var(--color-gray-800);
+    --text-color-purple-500: var(--color-purple-400);
+    --background-color-slate-300: #3b485c;
+    --background-color-slate-800: #56657c;
+    --background-color-slate-900: #475569;
+
+    --color-gray-50: #202b3b;
+    --color-gray-100: #111827;
+    --color-gray-200: #2b3749;
+    --color-gray-300: #435168;
+    --text-color-gray-500: #a3aebd;
+    --text-color-gray-600: #b4bdca;
+    --color-gray-700: #ccd3dd;
+    --color-gray-800: #e2e6ec;
+    --color-gray-900: #f1f3f6;
+
+    --color-red-50: color-mix(in oklab, var(--color-red-500) 12%, var(--surface));
+    --color-red-100: color-mix(in oklab, var(--color-red-500) 22%, var(--surface));
+    --color-red-200: color-mix(in oklab, var(--color-red-500) 38%, var(--surface));
+    --color-red-600: var(--color-red-300); --color-red-700: var(--color-red-300); --color-red-800: var(--color-red-300); --color-red-900: var(--color-red-300);
+    --color-orange-50: color-mix(in oklab, var(--color-orange-500) 12%, var(--surface));
+    --color-orange-100: color-mix(in oklab, var(--color-orange-500) 22%, var(--surface));
+    --color-orange-200: color-mix(in oklab, var(--color-orange-500) 38%, var(--surface));
+    --color-orange-600: var(--color-orange-400); --color-orange-700: var(--color-orange-300); --color-orange-800: var(--color-orange-300); --color-orange-900: var(--color-orange-300);
+    --color-amber-50: color-mix(in oklab, var(--color-amber-500) 12%, var(--surface));
+    --color-amber-100: color-mix(in oklab, var(--color-amber-500) 22%, var(--surface));
+    --color-amber-200: color-mix(in oklab, var(--color-amber-500) 38%, var(--surface));
+    --color-amber-600: var(--color-amber-400); --color-amber-700: var(--color-amber-300); --color-amber-800: var(--color-amber-300); --color-amber-900: var(--color-amber-300);
+    --color-yellow-50: color-mix(in oklab, var(--color-yellow-500) 12%, var(--surface));
+    --color-yellow-100: color-mix(in oklab, var(--color-yellow-500) 22%, var(--surface));
+    --color-yellow-200: color-mix(in oklab, var(--color-yellow-500) 38%, var(--surface));
+    --color-yellow-600: var(--color-yellow-400); --color-yellow-700: var(--color-yellow-300); --color-yellow-800: var(--color-yellow-300); --color-yellow-900: var(--color-yellow-300);
+    --color-green-50: color-mix(in oklab, var(--color-green-500) 12%, var(--surface));
+    --color-green-100: color-mix(in oklab, var(--color-green-500) 22%, var(--surface));
+    --color-green-200: color-mix(in oklab, var(--color-green-500) 38%, var(--surface));
+    --color-green-600: var(--color-green-400); --color-green-700: var(--color-green-300); --color-green-800: var(--color-green-300); --color-green-900: var(--color-green-300);
+    --color-cyan-50: color-mix(in oklab, var(--color-cyan-500) 12%, var(--surface));
+    --color-cyan-100: color-mix(in oklab, var(--color-cyan-500) 22%, var(--surface));
+    --color-cyan-200: color-mix(in oklab, var(--color-cyan-500) 38%, var(--surface));
+    --color-cyan-600: var(--color-cyan-400); --color-cyan-700: var(--color-cyan-300); --color-cyan-800: var(--color-cyan-300); --color-cyan-900: var(--color-cyan-300);
+    --color-blue-50: color-mix(in oklab, var(--color-blue-500) 12%, var(--surface));
+    --color-blue-100: color-mix(in oklab, var(--color-blue-500) 22%, var(--surface));
+    --color-blue-200: color-mix(in oklab, var(--color-blue-500) 38%, var(--surface));
+    --color-blue-600: var(--color-blue-400); --color-blue-700: var(--color-blue-300); --color-blue-800: var(--color-blue-300); --color-blue-900: var(--color-blue-300);
+    --color-indigo-50: color-mix(in oklab, var(--color-indigo-500) 12%, var(--surface));
+    --color-indigo-100: color-mix(in oklab, var(--color-indigo-500) 22%, var(--surface));
+    --color-indigo-200: color-mix(in oklab, var(--color-indigo-500) 38%, var(--surface));
+    --color-indigo-600: var(--color-indigo-400); --color-indigo-700: var(--color-indigo-300); --color-indigo-800: var(--color-indigo-300); --color-indigo-900: var(--color-indigo-300);
+    --color-purple-50: color-mix(in oklab, var(--color-purple-500) 12%, var(--surface));
+    --color-purple-100: color-mix(in oklab, var(--color-purple-500) 22%, var(--surface));
+    --color-purple-200: color-mix(in oklab, var(--color-purple-500) 38%, var(--surface));
+    --color-violet-600: var(--color-violet-400);
+    --color-purple-600: var(--color-purple-400); --color-purple-700: var(--color-purple-300); --color-purple-800: var(--color-purple-300); --color-purple-900: var(--color-purple-300);
+
+    --toastify-color-light: var(--color-gray-200);
+    --toastify-text-color-light: var(--color-gray-900);
+}
+
 /* Tailwind v3 defaults the UI was designed with (v4 changed them). */
 @layer base {
     *, ::after, ::before, ::backdrop, ::file-selector-button {
@@ -17,7 +102,7 @@ thead {
     position: sticky;
     top: 0;
     z-index: 2;
-    background-color: #fff;
+    background-color: var(--background-color-white);
 }
 
 /* Where a table does not fit, it scrolls sideways in its own box instead of widening the page.
@@ -46,6 +131,9 @@ thead {
 
 input, select {
     background-color: #e7e5e5;
+}
+html.dark :is(input, select) {
+    background-color: #344157;
 }
 
 /* In the base layer so per-element utilities (rounded-*, p-*) still win. */
