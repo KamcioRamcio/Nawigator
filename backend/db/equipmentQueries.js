@@ -2,6 +2,9 @@
 import {getDb} from './index.js';
 import {formatDateToEuropean, expiryStatus, isoDateOf} from './utils.js';
 
+// Forms send "true"/"false", rows read from the API carry 1/0. Null when not sent.
+const toFlag = (value) => (value === undefined || value === null ? null : [true, 'true', 1, '1'].includes(value) ? 1 : 0);
+
 // Equipment functions
 export async function addEquipment(equipmentData) {
     const db = await getDb();
@@ -140,13 +143,8 @@ export async function updateEquipment(id, equipmentData) {
     if (!currentEquipment) return 0;
 
     // Handle boolean values - preserve existing ones unless explicitly changed
-    const na_statku = equipmentData.sprzet_na_statku !== undefined
-        ? (equipmentData.sprzet_na_statku === true || equipmentData.sprzet_na_statku === "true" ? 1 : 0)
-        : currentEquipment.na_statku;
-
-    const torba_ratownika = equipmentData.sprzet_torba_ratownika !== undefined
-        ? (equipmentData.sprzet_torba_ratownika === true || equipmentData.sprzet_torba_ratownika === "true" ? 1 : 0)
-        : currentEquipment.torba_ratownika;
+    const na_statku = toFlag(equipmentData.sprzet_na_statku) ?? currentEquipment.na_statku;
+    const torba_ratownika = toFlag(equipmentData.sprzet_torba_ratownika) ?? currentEquipment.torba_ratownika;
 
     await db.run(
         `UPDATE Sprzet SET
