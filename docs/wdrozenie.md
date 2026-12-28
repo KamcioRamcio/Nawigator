@@ -7,7 +7,7 @@ Docelowo: stary laptop, 4 GB RAM, Linux Mint, Docker. Aplikacja = jeden kontener
 Laptop tylko pobiera gotowy obraz – nic nie buduje.
 
 ```bash
-docker build -t weatherme/navigator:latest .
+docker build --platform linux/amd64 -t weatherme/navigator:latest .
 docker push weatherme/navigator:latest
 ```
 

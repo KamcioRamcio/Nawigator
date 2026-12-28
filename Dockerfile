@@ -1,7 +1,8 @@
 # Nawigator: one container = Express API + built frontend on port 8888.
 # Data lives in /app/data (mount it!), backups in /app/backups.
 
-FROM node:24-trixie-slim AS frontend
+# The build runs on the host CPU: dist is plain JS, and vite crashes under amd64 emulation on a Mac.
+FROM --platform=$BUILDPLATFORM node:24-trixie-slim AS frontend
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
