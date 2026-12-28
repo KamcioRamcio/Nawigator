@@ -60,7 +60,7 @@ function Login() {
                 body: JSON.stringify({username: selectedUser.username, password}),
             });
             if (!response.ok) {
-                toastService.error("Invalid credentials");
+                toastService.error("Nieprawidłowa nazwa użytkownika lub hasło");
                 return;
             }
             const user = await response.json();

@@ -108,3 +108,10 @@ test('min list: add, update (incl. clearing fields), delete, 404s', async () => 
     await api.delete(`/api/leki-min/${body.id}`).expect(200);
     await api.delete(`/api/leki-min/${body.id}`).expect(404);
 });
+
+test('negative quantities are rejected', async () => {
+    const id = await addMedicine(api);
+    for (const field of ['lek_ilosc', 'lek_ilosc_minimalna', 'rozchod_ilosc']) {
+        await api.put(`/api/leki/${id}`).send({lek_nazwa: 'X', [field]: -1}).expect(400);
+    }
+});

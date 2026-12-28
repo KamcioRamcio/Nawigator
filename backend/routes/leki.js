@@ -12,14 +12,16 @@ import {
     deleteMinMedicine,
     fetchMinMedicinesByCategory
 } from '../db/queries.js';
-import {validate, idParam, affected} from './validate.js';
+import {validate, idParam, affected, quantityField} from './validate.js';
 
 const router = express.Router();
 
 const isoDate = param('date').matches(/^\d{4}-\d{2}-\d{2}$/).withMessage('Data musi mieć format RRRR-MM-DD');
 const medicineRules = [
     body('lek_nazwa').notEmpty().withMessage('Nazwa leku jest wymagana'),
-    body('lek_ilosc').optional({values: 'falsy'}).isNumeric().withMessage('Ilość musi być liczbą'),
+    quantityField('lek_ilosc', 'Ilość'),
+    quantityField('lek_ilosc_minimalna', 'Ilość minimalna'),
+    quantityField('rozchod_ilosc', 'Rozchód'),
 ];
 
 router.get('/leki-kategorie', async (req, res) => {

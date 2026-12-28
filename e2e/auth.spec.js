@@ -6,7 +6,7 @@ test('wrong password is rejected, correct one logs in', async ({page}) => {
     await page.locator('#user-select').selectOption({label: 'kamil'});
     await page.locator('#password').fill('zle');
     await page.getByRole('button', {name: 'Zaloguj się'}).click();
-    await expect(page.getByText('Invalid credentials')).toBeVisible();
+    await expect(page.getByText('Nieprawidłowa nazwa użytkownika lub hasło')).toBeVisible();
     await expect(page).toHaveURL(/\/$/);
 
     await login(page, 'kamil', 'admin');
