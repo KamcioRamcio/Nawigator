@@ -3,6 +3,7 @@ import schedule from 'node-schedule';
 import {createApp} from './app.js';
 import {migrate} from './db/schema.js';
 import {getDbPath, closeDb} from './db/index.js';
+import {todayEuropean} from './db/utils.js';
 import {runNightlyJobs} from './utils/helpers.js';
 
 const port = Number(process.env.PORT) || 3333;
@@ -18,7 +19,14 @@ try {
 const server = createApp().listen(port, () => console.log(`Nawigator listening on port ${port}`));
 
 // Statuses depend on today's date: refresh them and take the daily backup just after midnight.
-schedule.scheduleJob('5 0 * * *', runNightlyJobs);
+// Checked every hour, because timers stand still while the laptop sleeps through 00:05.
+let lastRun = todayEuropean();
+schedule.scheduleJob('5 * * * *', async () => {
+    const today = todayEuropean();
+    if (today === lastRun) return;
+    lastRun = today;
+    await runNightlyJobs();
+});
 
 async function shutdown() {
     await schedule.gracefulShutdown();
