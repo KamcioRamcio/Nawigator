@@ -12,6 +12,8 @@ function EquipmentStatusPreview({isOpen, onClose}) {
 
     const handleDateChange = (e) => {
         setDate(e.target.value);
+        setShowResults(false); // results (and the PDF) belong to the previous date
+        setEquipmentUpdates([]);
     };
 
     const handlePreviewStatus = async () => {
@@ -102,7 +104,7 @@ function EquipmentStatusPreview({isOpen, onClose}) {
                     <div>
                         {equipmentUpdates.length > 0 ? (
                             <div>
-                                <h3 className="text-lg font-semibold mb-2">Sprzet ze zmienionymi statusami
+                                <h3 className="text-lg font-semibold mb-2">Sprzęt przeterminowany lub ze zmienionym statusem
                                     ({equipmentUpdates.length})</h3>
                                 <table className="w-full border-collapse">
                                     <thead>
@@ -136,8 +138,8 @@ function EquipmentStatusPreview({isOpen, onClose}) {
                                 </table>
                             </div>
                         ) : (
-                            <p className="text-gray-500">Nie znaleziono leków ze zmienionymi statusami dla podanej
-                                daty.</p>
+                            <p className="text-gray-500">Nie znaleziono sprzętu przeterminowanego ani ze zmienionym
+                                statusem dla podanej daty.</p>
                         )}
                     </div>
                 )}

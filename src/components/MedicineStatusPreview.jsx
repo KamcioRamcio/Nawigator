@@ -12,6 +12,8 @@ function MedicineStatusPreview({isOpen, onClose}) {
 
     const handleDateChange = (e) => {
         setDate(e.target.value);
+        setShowResults(false); // results (and the PDF) belong to the previous date
+        setMedicineUpdates([]);
     };
 
     const handlePreviewStatus = async () => {
@@ -103,7 +105,7 @@ function MedicineStatusPreview({isOpen, onClose}) {
                     <div>
                         {medicineUpdates.length > 0 ? (
                             <div>
-                                <h3 className="text-lg font-semibold mb-2">Leki ze zmienionymi statusami
+                                <h3 className="text-lg font-semibold mb-2">Leki przeterminowane lub ze zmienionym statusem
                                     ({medicineUpdates.length})</h3>
                                 <table className="w-full border-collapse">
                                     <thead>
@@ -137,8 +139,8 @@ function MedicineStatusPreview({isOpen, onClose}) {
                                 </table>
                             </div>
                         ) : (
-                            <p className="text-gray-500">Nie znaleziono leków ze zmienionymi statusami dla podanej
-                                daty.</p>
+                            <p className="text-gray-500">Nie znaleziono leków przeterminowanych ani ze zmienionym
+                                statusem dla podanej daty.</p>
                         )}
                     </div>
                 )}
