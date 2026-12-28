@@ -22,6 +22,7 @@ import SiteChange from "../../components/SiteChange.jsx";
 import CreateUtilizationModal from "../../components/CreateUtilizationModal.jsx";
 import AddItemToUtilizationModal from "../../components/AddItemToUtilizationModal.jsx";
 import {formatDate} from "../../utils/dates.js";
+import {showEditButton} from "../../constants/permisions.js";
 
 function UtilizationList() {
     // ===========================================
@@ -45,6 +46,7 @@ function UtilizationList() {
 
     // User and system information
     const username = localStorage.getItem("username");
+    const userPosition = JSON.parse(localStorage.getItem("user"))?.position || "viewer";
     const currentDate = new Date();
 
     // ===========================================
@@ -221,13 +223,13 @@ function UtilizationList() {
 
                         {/* Action buttons */}
                         <div className="flex gap-2 md:ml-auto">
-                            <button
+                            {showEditButton(userPosition) && <button
                                 onClick={handleOpenCreateModal}
                                 className="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-1"
                             >
                                 <span>➕</span>
                                 <span>Nowa utylizacja</span>
-                            </button>
+                            </button>}
 
                         </div>
                     </div>

@@ -5,6 +5,7 @@ import toastService from '../utils/toast';
 const generateUtilizationPDF = (...args) => import("../utils/utilizationPdfGenerator").then((m) => m.generateUtilizationPDF(...args));
 import ConfirmDialog from './ConfirmDialog';
 import {formatDate, toInputDate} from "../utils/dates.js";
+import {showEditButton} from "../constants/permisions.js";
 import {utilizationStatusColor} from "../constants/statuses.js";
 
 function UtilizationDetailModal({ isOpen, onClose, utilizationId, onUtilizationUpdate }) {
@@ -19,6 +20,7 @@ function UtilizationDetailModal({ isOpen, onClose, utilizationId, onUtilizationU
     const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
     const [confirmAction, setConfirmAction] = useState(null);
     const [confirmMessage, setConfirmMessage] = useState('');
+    const canEdit = showEditButton(JSON.parse(localStorage.getItem('user'))?.position || 'viewer');
     const [showSettings, setShowSettings] = useState(false);
 
     const statusOptions = [
@@ -322,6 +324,7 @@ function UtilizationDetailModal({ isOpen, onClose, utilizationId, onUtilizationU
                                             <span>📄</span>
                                             <span>PDF</span>
                                         </button>
+                                        {canEdit && <>
                                         <button
                                             onClick={() => setEditMode(true)}
                                             className="bg-blue-100 text-blue-700 px-2 py-1 rounded-sm text-sm flex items-center gap-1"
@@ -336,6 +339,7 @@ function UtilizationDetailModal({ isOpen, onClose, utilizationId, onUtilizationU
                                             <span>🗑️</span>
                                             <span>Usuń</span>
                                         </button>
+                                        </>}
                                     </>
                                 )}
                                 {editMode && (
