@@ -10,6 +10,7 @@ import { showEditButton, showDeleteButton, showUtilizationButton, showAddButton,
 import EquipmentStatusPreview from "../../components/EquipmentStatusPreview.jsx";
 import toastService from '../../utils/toast.js';
 import {apiError} from "../../utils/apiError.js";
+import {toInputDate} from "../../utils/dates.js";
 // jsPDF + embedded font (~2MB) load only when a PDF is generated
 const generateMainEqPDF = (...args) => import("../../utils/mainEqPdfGenerator.js").then((m) => m.generateMainEqPDF(...args));
 
@@ -378,13 +379,6 @@ function MainEquipmentList() {
             console.error(`Error updating equipment ${equipmentId}:`, error);
             toastService.error('Błąd podczas zapisywania zmian');
         }
-    };
-
-    const formatDateForInput = (dateString) => {
-        if (!dateString) return '';
-        // Convert from dd-mm-yyyy to yyyy-mm-dd
-        const [day, month, year] = dateString.split('-');
-        return `${year}-${month}-${day}`;
     };
 
     // Original save method preserved for compatibility
@@ -949,7 +943,7 @@ function MainEquipmentList() {
                                                                 {(globalEditMode || singleEditMode[equipment.sprzet_id]) ? (
                                                                     <input
                                                                         type="date"
-                                                                        value={formatDateForInput(editedEquipment[equipment.sprzet_id]?.sprzet_data_waznosci) || ""}
+                                                                        value={toInputDate(editedEquipment[equipment.sprzet_id]?.sprzet_data_waznosci)}
                                                                         onChange={(e) => handleEdit(equipment.sprzet_id, "sprzet_data_waznosci", e.target.value)}
                                                                         className="border rounded-md px-2 py-1 w-full text-sm"
                                                                     />

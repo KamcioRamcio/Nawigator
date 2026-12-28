@@ -18,6 +18,20 @@ test('add equipment from the minimum equipment list (button used to post an empt
     expect(saved).toMatchObject({sprzet_ilosc_wymagana: 2, sprzet_ilosc_aktualna: 1, sprzet_ilosc_termin: 'Uwaga Ilość'});
 });
 
+test('expiry date can be changed while editing the main equipment list', async ({page}) => {
+    await login(page);
+    await page.request.post('/api/sprzet-all', {data: {
+        eq_nazwa: 'Apteczka E2E', eq_ilosc_wymagana: 1, eq_ilosc_aktualna: 1, eq_data: '2032-01-30', eq_kategoria: 1,
+    }});
+    await page.goto('/Main/Sprzet');
+    await page.getByRole('button', {name: 'Edytuj wszystko'}).click();
+    const date = page.locator('tr', {has: page.locator('textarea', {hasText: 'Apteczka E2E'})}).locator('input[type="date"]');
+    await date.fill('2033-03-31');
+    await expect(date).toHaveValue('2033-03-31');
+    await page.getByRole('button', {name: 'Zapisz wszystko'}).first().click();
+    await expect(page.getByRole('row', {name: /Apteczka E2E/})).toContainText('31-03-2033');
+});
+
 test('add a medicine to the minimum list, it also appears on the main list', async ({page}) => {
     await login(page);
     await page.goto('/minimum-lekow');
