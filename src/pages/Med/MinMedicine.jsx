@@ -1,9 +1,10 @@
-import React, {useEffect, useState, useRef} from "react";
+import React, {useEffect, useState} from "react";
 import apiUrl from "../../constants/api.js";
 import AddItemModal from "../../components/AddItemModal.jsx";
 import SiteChange from "../../components/SiteChange.jsx";
 import ConstantsMedicine from "../../constants/constantsMedicine.js";
 import {showEditButtonNoMain, showAddButton, showDeleteButton} from "../../constants/permisions.js";
+import {useHeight} from "../../utils/useHeight.js";
 import toastService from '../../utils/toast.js';
 import {apiError} from "../../utils/apiError.js";
 // jsPDF + embedded font (~2MB) load only when a PDF is generated
@@ -38,25 +39,7 @@ function MinMedicine() {
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState(null);
 
-    const [headerHeight, setHeaderHeight] = useState(0);
-    const headerRef = useRef(null);
-
-    useEffect(() => {
-        const calculateHeaderHeight = () => {
-            const headerElement = headerRef.current;
-
-            if (headerElement) {
-                const headerRect = headerElement.getBoundingClientRect();
-                setHeaderHeight(headerRect.height);
-            }
-        };
-
-        // Calculate on mount and window resize
-        calculateHeaderHeight();
-        window.addEventListener('resize', calculateHeaderHeight);
-
-        return () => window.removeEventListener('resize', calculateHeaderHeight);
-    }, []);
+    const [headerRef, headerHeight] = useHeight();
 
     const categoryHasMatches = (categoryItems) => {
         return Object.keys(categoryItems).some(subcategory =>
@@ -223,6 +206,7 @@ function MinMedicine() {
                 [medicineId]: {
                     ...prev[medicineId],
                     [field]: value,
+                    touched: true,
                     id_pod_kategorii: null,
                     id_pod_pod_kategorii: null,
                 }
@@ -233,6 +217,7 @@ function MinMedicine() {
                 [medicineId]: {
                     ...prev[medicineId],
                     [field]: value,
+                    touched: true,
                     id_pod_pod_kategorii: null,
                 }
             }));
@@ -242,6 +227,7 @@ function MinMedicine() {
                 [medicineId]: {
                     ...prev[medicineId],
                     [field]: value,
+                    touched: true,
                 }
             }));
         }
@@ -312,7 +298,7 @@ function MinMedicine() {
     // New function to save all changes at once
     const handleSaveAll = async () => {
         // Get all medicine IDs that have been edited
-        const medicineIds = Object.keys(editedValues);
+        const medicineIds = Object.keys(editedValues).filter(id => editedValues[id].touched); // untouched rows would overwrite newer data
         if (medicineIds.length === 0) {
             toastService.info('Brak zmian do zapisania');
             return;
@@ -346,8 +332,8 @@ function MinMedicine() {
                 // Use editedValues as the primary source of data
                 const dataToSend = {
                     nazwa_leku: editedValues[medicineId]?.nazwa_leku || medicine.lek_min_nazwa,
-                    pakowanie: editedValues[medicineId]?.pakowanie || medicine.lek_min_pakowanie,
-                    w_opakowaniu: editedValues[medicineId]?.w_opakowaniu || medicine.lek_min_w_opakowaniu,
+                    pakowanie: editedValues[medicineId]?.pakowanie ?? medicine.lek_min_pakowanie,
+                    w_opakowaniu: editedValues[medicineId]?.w_opakowaniu ?? medicine.lek_min_w_opakowaniu,
                     przechowywanie: editedValues[medicineId]?.przechowywanie !== undefined ?
                         editedValues[medicineId].przechowywanie :
                         medicine.leki_min_przechowywanie,
@@ -431,8 +417,8 @@ function MinMedicine() {
 
             const dataToSend = {
                 nazwa_leku: editedValues[medicineId]?.nazwa_leku || medicine.lek_min_nazwa,
-                pakowanie: editedValues[medicineId]?.pakowanie || medicine.lek_min_pakowanie,
-                w_opakowaniu: editedValues[medicineId]?.w_opakowaniu || medicine.lek_min_w_opakowaniu,
+                pakowanie: editedValues[medicineId]?.pakowanie ?? medicine.lek_min_pakowanie,
+                w_opakowaniu: editedValues[medicineId]?.w_opakowaniu ?? medicine.lek_min_w_opakowaniu,
                 przechowywanie: editedValues[medicineId]?.przechowywanie !== undefined ?
                     editedValues[medicineId].przechowywanie :
                     medicine.leki_min_przechowywanie,
@@ -765,7 +751,7 @@ function MinMedicine() {
 
 
                 {/* Medicines Table Section */}
-                <div className="relative max-md:overflow-x-auto">
+                <div className="relative table-scroll">
                     <table className="min-w-full divide-y divide-gray-200">
                         <thead
                             className="bg-gray-200 sticky"

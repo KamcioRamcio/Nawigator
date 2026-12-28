@@ -1,4 +1,4 @@
-import React, {useEffect, useState, useRef} from "react";
+import React, {useEffect, useState} from "react";
 import apiUrl from "../../constants/api.js";
 import AddItemModal from "../../components/AddItemModal.jsx";
 import SiteChange from "../../components/SiteChange.jsx";
@@ -15,6 +15,7 @@ import {
     showOrderButton
 } from "../../constants/permisions.js";
 import MedicineStatusPreview from "../../components/MedicineStatusPreview.jsx";
+import {useHeight} from "../../utils/useHeight.js";
 import toastService from '../../utils/toast.js';
 import {apiError} from "../../utils/apiError.js";
 // jsPDF + embedded font (~2MB) load only when a PDF is generated
@@ -60,8 +61,7 @@ function MainMedicineList() {
     // Track whether there are unsaved changes
     const [hasChanges, setHasChanges] = useState(false);
 
-    const [headerHeight, setHeaderHeight] = useState(0);
-    const headerRef = useRef(null);
+    const [headerRef, headerHeight] = useHeight();
 
 
     // Date formatting
@@ -75,23 +75,6 @@ function MainMedicineList() {
     useEffect(() => {
         fetchAllData();
         setCurrentDate(new Date().toLocaleDateString('pl-PL'));
-    }, []);
-
-    useEffect(() => {
-        const calculateHeaderHeight = () => {
-            const headerElement = headerRef.current;
-
-            if (headerElement) {
-                const headerRect = headerElement.getBoundingClientRect();
-                setHeaderHeight(headerRect.height);
-            }
-        };
-
-        // Calculate on mount and window resize
-        calculateHeaderHeight();
-        window.addEventListener('resize', calculateHeaderHeight);
-
-        return () => window.removeEventListener('resize', calculateHeaderHeight);
     }, []);
 
     const categoryHasMatches = (categoryItems) => {
@@ -217,7 +200,7 @@ function MainMedicineList() {
                     [field]: value,
                     id_pod_kategorii: null,
                     id_pod_pod_kategorii: null,
-                    rozchod_kto_zmienil: username
+                    touched: true, rozchod_kto_zmienil: username
                 }
             }));
         } else if (field === 'id_pod_kategorii') {
@@ -227,7 +210,7 @@ function MainMedicineList() {
                     ...prev[medicineId],
                     [field]: value,
                     id_pod_pod_kategorii: null,
-                    rozchod_kto_zmienil: username
+                    touched: true, rozchod_kto_zmienil: username
                 }
             }));
         } else {
@@ -236,7 +219,7 @@ function MainMedicineList() {
                 [medicineId]: {
                     ...prev[medicineId],
                     [field]: value,
-                    rozchod_kto_zmienil: username
+                    touched: true, rozchod_kto_zmienil: username
                 }
             }));
         }
@@ -289,7 +272,7 @@ function MainMedicineList() {
     // New function to save all changes at once
     const handleSaveAll = async () => {
         // Get all medicine IDs that have been edited
-        const medicineIds = Object.keys(editedValues);
+        const medicineIds = Object.keys(editedValues).filter(id => editedValues[id].touched); // untouched rows would overwrite newer data
         if (medicineIds.length === 0) {
             toastService.info('Brak zmian do zapisania');
             return;
@@ -320,7 +303,7 @@ function MainMedicineList() {
                 });
 
                 if (!response.ok) {
-                    throw new Error(`HTTP error! status: ${response.status}`);
+                    throw new Error(await apiError(response));
                 }
 
                 return { success: true, id: medicineId };
@@ -343,7 +326,7 @@ function MainMedicineList() {
             setEditedValues({});
             setHasChanges(false);
         } else if (successes === 0) {
-            toastService.error(`Błąd podczas zapisywania zmian. Żadna pozycja nie została zaktualizowana.`);
+            toastService.error(`Nie zapisano zmian: ${results[0].error}`);
         } else {
             toastService.warning(`Zapisano częściowo: ${successes} pozycji, ${failures} błędów`);
         }
@@ -932,7 +915,7 @@ function MainMedicineList() {
                 </div>
 
                 {/* Medicines Table Section */}
-                <div className="relative max-md:overflow-x-auto">
+                <div className="relative table-scroll-wide">
                     <table className="min-w-full divide-y divide-gray-200">
                         <thead
                             className="bg-gray-200 sticky"
@@ -1164,7 +1147,7 @@ function MainMedicineList() {
                                                                             ${medicine.stan_magazynowy_status === "Zamówione" ? "font-bold text-blue-600" : ""}
                                                                             ${medicine.stan_magazynowy_status?.includes("W zamówieniu") ? "font-bold text-violet-600" : ""}
                                                                             ${(medicine.stan_magazynowy_status === "Uwaga Ilość" || medicine.stan_magazynowy_status === "Do zamówienia") ? "font-bold text-orange-600" : ""}
-                                                                            px-2 py-2 md:py-4 whitespace-nowrap text-sm
+                                                                            px-2 py-2 md:py-4 min-w-28 max-w-48 wrap-break-word text-sm
                                                                         `}>
                                                                             {medicine.stan_magazynowy_status}
                                                                         </td>

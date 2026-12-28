@@ -1,9 +1,10 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState } from "react";
 import apiUrl from "../../constants/api.js";
 import AddItemModal from "../../components/AddItemModal.jsx";
 import SiteChange from "../../components/SiteChange.jsx";
 import ConstantsEquipment from "../../constants/constantsEquipment.js";
 import {showEditButtonNoMain, showAddButton, showEditButton, showDeleteButton} from "../../constants/permisions.js";
+import {useHeight} from "../../utils/useHeight.js";
 import toastService from '../../utils/toast.js';
 import {apiError} from "../../utils/apiError.js";
 import {toInputDate} from "../../utils/dates.js";
@@ -42,25 +43,7 @@ function EquipmentList() {
     const user = JSON.parse(localStorage.getItem("user"));
     const userPosition = user?.position || "viewer";
 
-    const [headerHeight, setHeaderHeight] = useState(0);
-    const headerRef = useRef(null);
-
-    useEffect(() => {
-        const calculateHeaderHeight = () => {
-            const headerElement = headerRef.current;
-
-            if (headerElement) {
-                const headerRect = headerElement.getBoundingClientRect();
-                setHeaderHeight(headerRect.height);
-            }
-        };
-
-        // Calculate on mount and window resize
-        calculateHeaderHeight();
-        window.addEventListener('resize', calculateHeaderHeight);
-
-        return () => window.removeEventListener('resize', calculateHeaderHeight);
-    }, []);
+    const [headerRef, headerHeight] = useHeight();
 
     /**
      * useEffect Hook
@@ -135,7 +118,7 @@ function EquipmentList() {
                 ...prev[equipmentId],
                 [field]: value,
                 ...(field === 'id_kategorii' ? {id_pod_kategorii: null} : {}),
-                sprzet_kto_zmienil: username
+                touched: true, sprzet_kto_zmienil: username
             }
         }));
         setHasChanges(true);
@@ -183,7 +166,7 @@ function EquipmentList() {
      * Provides toast notifications for success, partial success, or failure.
      */
     const handleSaveAll = async () => {
-        const equipmentIds = Object.keys(editedEquipment);
+        const equipmentIds = Object.keys(editedEquipment).filter(id => editedEquipment[id].touched); // untouched rows would overwrite newer data
         if (equipmentIds.length === 0) {
             toastService.info('Brak zmian do zapisania');
             return;
@@ -216,7 +199,7 @@ function EquipmentList() {
                 });
 
                 if (!response.ok) {
-                    throw new Error(`HTTP error! status: ${response.status}`);
+                    throw new Error(await apiError(response));
                 }
                 return { success: true, id: equipmentId };
             } catch (error) {
@@ -235,7 +218,7 @@ function EquipmentList() {
             setEditedEquipment({});
             setHasChanges(false);
         } else if (successes === 0) {
-            toastService.error(`Błąd podczas zapisywania zmian. Żadna pozycja nie została zaktualizowana.`);
+            toastService.error(`Nie zapisano zmian: ${results[0].error}`);
         } else {
             toastService.warning(`Zapisano częściowo: ${successes} pozycji, ${failures} błędów`);
         }
@@ -435,7 +418,7 @@ function EquipmentList() {
                         className="border rounded-md p-2 w-full"
                     >
                         <option value="">Wybierz termin</option>
-                        {ConstantsEquipment.StatusOptions.map(option => (
+                        {ConstantsEquipment.EquipmentStatusOptions.map(option => (
                             <option key={option.value} value={option.value}>
                                 {option.label}
                             </option>
@@ -453,7 +436,7 @@ function EquipmentList() {
                         className="border rounded-md p-2 w-full"
                     >
                         <option value="">Wybierz Ilość/Termin</option>
-                        {ConstantsEquipment.EquipmentStatusOptions.map(option => (
+                        {ConstantsEquipment.StatusOptions.map(option => (
                             <option key={option.value} value={option.value}>
                                 {option.label}
                             </option>
@@ -620,7 +603,7 @@ function EquipmentList() {
 
 
                 {/* Equipment Table Section */}
-                <div className="relative max-md:overflow-x-auto">
+                <div className="relative table-scroll">
                     <table className="min-w-full divide-y divide-gray-200">
                         <thead
                             className="bg-gray-200 z-10"

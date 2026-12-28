@@ -1,4 +1,4 @@
-import React, {useEffect, useState, useRef} from "react";
+import React, {useEffect, useState} from "react";
 import apiUrl from "../../constants/api.js";
 import AddItemModal from "../../components/AddItemModal.jsx";
 import SiteChange from "../../components/SiteChange.jsx";
@@ -8,6 +8,7 @@ import ConfirmDialog from "../../components/ConfirmDialog.jsx";
 import UtilizationButton from "../../components/UtilizationButton.jsx";
 import { showEditButton, showDeleteButton, showUtilizationButton, showAddButton, showPredictedStatusButton, showOrderButton } from "../../constants/permisions.js";
 import EquipmentStatusPreview from "../../components/EquipmentStatusPreview.jsx";
+import {useHeight} from "../../utils/useHeight.js";
 import toastService from '../../utils/toast.js';
 import {apiError} from "../../utils/apiError.js";
 import {toInputDate} from "../../utils/dates.js";
@@ -52,25 +53,7 @@ function MainEquipmentList() {
         eq_podkategoria: "",
     });
 
-    const [headerHeight, setHeaderHeight] = useState(0);
-    const headerRef = useRef(null);
-
-    useEffect(() => {
-        const calculateHeaderHeight = () => {
-            const headerElement = headerRef.current;
-
-            if (headerElement) {
-                const headerRect = headerElement.getBoundingClientRect();
-                setHeaderHeight(headerRect.height);
-            }
-        };
-
-        // Calculate on mount and window resize
-        calculateHeaderHeight();
-        window.addEventListener('resize', calculateHeaderHeight);
-
-        return () => window.removeEventListener('resize', calculateHeaderHeight);
-    }, []);
+    const [headerRef, headerHeight] = useHeight();
 
     useEffect(() => {
         fetchEquipment();
@@ -127,7 +110,7 @@ function MainEquipmentList() {
                     ...prev[equipmentId],
                     [field]: processedValue,
                     ...(field === 'id_kategorii' ? {id_pod_kategorii: null} : {}),
-                    sprzet_kto_zmienil: username
+                    touched: true, sprzet_kto_zmienil: username
                 }
             }
         ));
@@ -214,7 +197,7 @@ function MainEquipmentList() {
     // New function to save all changes at once
     const handleSaveAll = async () => {
         // Get all equipment IDs that have been edited
-        const equipmentIds = Object.keys(editedEquipment);
+        const equipmentIds = Object.keys(editedEquipment).filter(id => editedEquipment[id].touched); // untouched rows would overwrite newer data
         if (equipmentIds.length === 0) {
             toastService.info('Brak zmian do zapisania');
             return;
@@ -253,7 +236,7 @@ function MainEquipmentList() {
                 });
 
                 if (!response.ok) {
-                    throw new Error(`HTTP error! status: ${response.status}`);
+                    throw new Error(await apiError(response));
                 }
 
                 return { success: true, id: equipmentId };
@@ -276,7 +259,7 @@ function MainEquipmentList() {
             setEditedEquipment({});
             setHasChanges(false);
         } else if (successes === 0) {
-            toastService.error(`Błąd podczas zapisywania zmian. Żadna pozycja nie została zaktualizowana.`);
+            toastService.error(`Nie zapisano zmian: ${results[0].error}`);
         } else {
             toastService.warning(`Zapisano częściowo: ${successes} pozycji, ${failures} błędów`);
         }
@@ -620,7 +603,7 @@ function MainEquipmentList() {
                     </label>
                     <select
                         name="eq_torba_ratownika"
-                        value={newEquipment.eq_torba_ratownka}
+                        value={newEquipment.eq_torba_ratownika}
                         onChange={handleInputEquipment}
                         className="border rounded-md p-2 w-full"
                     >
@@ -811,7 +794,7 @@ function MainEquipmentList() {
                 </div>
 
                 {/* Equipment Table Section */}
-                <div className="relative max-md:overflow-x-auto">
+                <div className="relative table-scroll-wide">
                     <table className="min-w-full divide-y divide-gray-200">
                         <thead
                             className="bg-gray-200 z-10"
@@ -985,7 +968,7 @@ function MainEquipmentList() {
                                                                 ${equipment.sprzet_ilosc_termin === "Zamówione" ? "font-bold text-blue-600" : ""}
                                                                 ${equipment.sprzet_ilosc_termin?.includes("W zamówieniu") ? "font-bold text-violet-600" : ""}
                                                                 ${(equipment.sprzet_ilosc_termin === "Uwaga Ilość" || equipment.sprzet_ilosc_termin === "Do zamówienia") ? "font-bold text-orange-600" : ""}
-                                                                px-2 py-2 md:py-4 whitespace-nowrap text-sm
+                                                                px-2 py-2 md:py-4 min-w-28 max-w-48 wrap-break-word text-sm
                                                             `}>
                                                                 {equipment.sprzet_ilosc_termin}
                                                             </td>
